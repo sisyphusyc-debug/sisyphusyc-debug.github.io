@@ -2,125 +2,519 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sisyphus | 個人網站</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            font-family: "Microsoft JhengHei", Arial, sans-serif;
-            background: #0f172a;
-            color: #e2e8f0;
-            line-height: 1.8;
-        }
-        header {
-            padding: 80px 20px;
-            text-align: center;
-            background: linear-gradient(135deg, #0f172a, #1e40af);
-        }
-        header h1 {
-            font-size: 42px;
-            margin: 10px 0;
-        }
-        header p {
-            color: #bfdbfe;
-        }
-        nav {
-            background: #1e293b;
-            text-align: center;
-            padding: 15px;
-        }
-        nav a {
-            color: #93c5fd;
-            margin: 0 15px;
-            text-decoration: none;
-        }
-        main {
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-        section {
-            background: #1e293b;
-            padding: 30px;
-            margin-bottom: 25px;
-            border-radius: 12px;
-        }
-        h2 {
-            color: #60a5fa;
-        }
-        .interests {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-        .item {
-            flex: 1;
-            min-width: 120px;
-            background: #334155;
-            padding: 20px;
-            border-radius: 8px;
-            text-align: center;
-        }
-        a {
-            color: #93c5fd;
-        }
-        footer {
-            text-align: center;
-            padding: 30px;
-            color: #94a3b8;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>楊玟展 | Sisyphus</title>
+
+<style>
+:root {
+    --blue: #607C97;
+    --white: #FFFFFF;
+    --light: #F2F5F8;
+    --dark: #34495E;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+    background: var(--white);
+    color: var(--dark);
+    line-height: 1.9;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 20px 8%;
+    background: var(--white);
+    border-bottom: 1px solid #e0e5ea;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 20px;
+    letter-spacing: 6px;
+    font-weight: 600;
+}
+
+nav a {
+    color: var(--blue);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-left: 24px;
+    transition: 0.3s;
+}
+
+nav a:hover {
+    color: var(--dark);
+}
+
+/* 首頁主視覺 */
+
+.hero {
+    background: var(--blue);
+    color: var(--white);
+    padding: 65px 8%;
+}
+
+.hero-container {
+    max-width: 1100px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 70px;
+}
+
+.artwork {
+    margin: 0;
+}
+
+.artwork img {
+    display: block;
+    width: 100%;
+    max-width: 430px;
+    height: auto;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.20);
+}
+
+.artwork figcaption {
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-top: 12px;
+    color: #FFFFFF;
+}
+
+.eyebrow {
+    font-size: 12px;
+    letter-spacing: 4px;
+}
+
+.hero h1 {
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 400;
+    letter-spacing: 8px;
+    margin: 25px 0 0;
+    line-height: 1.4;
+}
+
+.english-name {
+    font-family: Georgia, serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 300;
+    letter-spacing: 3px;
+    margin: 0 0 25px;
+}
+
+.hero-line {
+    width: 75px;
+    height: 1px;
+    background: white;
+    margin: 25px 0;
+}
+
+.hero-description {
+    font-size: 16px;
+    font-weight: 300;
+}
+
+.tagline {
+    font-family: Georgia, serif;
+    font-size: 19px;
+    font-style: italic;
+}
+
+.button {
+    display: inline-block;
+    padding: 12px 25px;
+    margin-top: 20px;
+    color: white;
+    text-decoration: none;
+    border: 1px solid white;
+    font-size: 12px;
+    letter-spacing: 2px;
+    transition: 0.3s;
+}
+
+.button:hover {
+    background: white;
+    color: var(--blue);
+}
+
+/* 內容區塊 */
+
+section {
+    padding: 75px 8%;
+    scroll-margin-top: 100px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.number {
+    font-size: 12px;
+    color: var(--blue);
+    letter-spacing: 3px;
+    font-weight: 500;
+}
+
+h2 {
+    font-size: 32px;
+    font-weight: 400;
+    margin: 10px 0 25px;
+}
+
+h3 {
+    font-weight: 500;
+}
+
+.about-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 40px;
+    align-items: center;
+}
+
+.education-card {
+    background: var(--light);
+    padding: 35px;
+    border-left: 4px solid var(--blue);
+}
+
+.education-card h3 {
+    font-size: 23px;
+    margin: 0;
+}
+
+.subtitle {
+    color: var(--blue);
+    font-size: 14px;
+}
+
+/* 古典鋼琴 */
+
+#music {
+    background: var(--light);
+}
+
+.piano {
+    display: flex;
+    background: var(--blue);
+    padding: 10px;
+    border-radius: 5px;
+    max-width: 700px;
+    margin: 35px 0;
+}
+
+.key {
+    flex: 1;
+    height: 110px;
+    background: white;
+    border: 1px solid #d0d8df;
+    border-radius: 0 0 4px 4px;
+    position: relative;
+}
+
+.key.black::after {
+    content: "";
+    position: absolute;
+    right: -33%;
+    top: 0;
+    width: 65%;
+    height: 62%;
+    background: var(--dark);
+    border-radius: 0 0 3px 3px;
+    z-index: 2;
+}
+
+.composers {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.composer {
+    background: white;
+    color: var(--blue);
+    border: 1px solid #d7e0e8;
+    padding: 10px 22px;
+    font-family: Georgia, serif;
+    transition: 0.3s;
+}
+
+.composer:hover {
+    background: var(--blue);
+    color: white;
+}
+
+/* 個人理念 */
+
+#philosophy {
+    background: var(--blue);
+    color: white;
+    text-align: center;
+}
+
+#philosophy .number {
+    color: white;
+}
+
+.quote {
+    font-family: Georgia, serif;
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 400;
+    line-height: 1.5;
+    margin: 40px auto 15px;
+}
+
+.author {
+    letter-spacing: 2px;
+    font-size: 14px;
+}
+
+.philosophy-text {
+    max-width: 700px;
+    margin: 30px auto;
+}
+
+footer {
+    padding: 35px 20px;
+    text-align: center;
+    color: var(--blue);
+    background: white;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+footer a {
+    color: var(--blue);
+    text-decoration: none;
+}
+
+/* 手機自適應排版 */
+
+@media (max-width: 700px) {
+    nav {
+        justify-content: center;
+    }
+
+    nav a {
+        margin: 0 7px;
+        font-size: 11px;
+    }
+
+    .hero-container {
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+
+    .artwork img {
+        margin: auto;
+    }
+
+    .artwork figcaption {
+        text-align: center;
+    }
+
+    .hero-content {
+        text-align: center;
+    }
+
+    .hero-line {
+        margin: 25px auto;
+    }
+
+    .about-grid {
+        grid-template-columns: 1fr;
+    }
+
+    section {
+        padding: 45px 7%;
+    }
+
+    .key {
+        height: 80px;
+    }
+}
+</style>
 </head>
+
 <body>
 
-    <header>
-        <p>WELCOME TO MY WEBSITE</p>
-        <h1>Hello, I'm Sisyphus.</h1>
-        <p>Explore. Learn. Grow.</p>
-    </header>
+<nav>
+    <div class="logo">SISYPHUS</div>
+    <div>
+        <a href="#about">ABOUT</a>
+        <a href="#music">MUSIC</a>
+        <a href="#philosophy">PHILOSOPHY</a>
+    </div>
+</nav>
 
-    <nav>
-        <a href="#about">關於我</a>
-        <a href="#interests">個人興趣</a>
-        <a href="#philosophy">個人理念</a>
-    </nav>
+<header class="hero">
+    <div class="hero-container">
 
-    <main>
-        <section id="about">
-            <h2>About Me｜關於我</h2>
-            <p>歡迎來到我的個人網站。我喜歡探索新知識、學習新事物，並透過科技拓展自己的視野。</p>
-            <p>這是我運用 AI 與 HTML 建立的個人網站。</p>
-        </section>
+        <figure class="artwork">
+            <img src="main-visual.webp"
+                 alt="戴珍珠耳環的少女，維梅爾作品">
+            <figcaption>
+                Girl with a Pearl Earring — Johannes Vermeer, c. 1665
+            </figcaption>
+        </figure>
 
-        <section id="interests">
-            <h2>My Interests｜個人興趣</h2>
-            <div class="interests">
-                <div class="item">人工智慧 AI</div>
-                <div class="item">金融與投資</div>
-                <div class="item">科技創新</div>
-                <div class="item">語言學習</div>
+        <div class="hero-content">
+            <div class="eyebrow">WELCOME TO MY WORLD</div>
+
+            <h1>楊玟展</h1>
+            <div class="english-name">Sisyphus</div>
+
+            <div class="hero-line"></div>
+
+            <div class="hero-description">
+                National Chung Hsing University<br>
+                國立中興大學｜創經學系大三
             </div>
-        </section>
 
-        <section id="philosophy">
-            <h2>My Philosophy｜個人理念</h2>
-            <p>Never stop learning. Never stop exploring.</p>
-            <p>保持好奇、持續學習、不斷突破自我。</p>
-        </section>
+            <p class="tagline">
+                Art. Knowledge. Philosophy.
+            </p>
 
-        <section>
-            <h2>GitHub Pages 測試</h2>
-            <p><a href="test.txt">查看我的測試文字檔案</a></p>
-        </section>
-    </main>
+            <a class="button" href="#about">
+                DISCOVER MORE
+            </a>
+        </div>
 
-    <footer>
-        © 2026 Sisyphus | Powered by GitHub Pages
-    </footer>
+    </div>
+</header>
+
+<section id="about">
+    <div class="container">
+        <div class="number">01 / ABOUT ME</div>
+        <h2>關於我</h2>
+
+        <div class="about-grid">
+            <div class="education-card">
+                <h3>國立中興大學</h3>
+                <p class="subtitle">
+                    National Chung Hsing University
+                </p>
+                <p>創經學系｜大三</p>
+            </div>
+
+            <div>
+                <p>
+                    我是楊玟展，英文暱稱為 Sisyphus。
+                    目前就讀國立中興大學創經學系三年級。
+                </p>
+                <p>
+                    我對創新思維、經營管理與跨領域知識充滿興趣。
+                    相信學習不只是累積知識，
+                    更是拓展視野與理解世界的過程。
+                </p>
+                <p>
+                    這個網站是我的個人空間，
+                    用來記錄學習、興趣與對人生的思考。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="music">
+    <div class="container">
+        <div class="number">02 / MY PASSION</div>
+
+        <h2>古典鋼琴 Classical Piano</h2>
+
+        <p>
+            古典音樂是我生活中重要的一部分。
+            在旋律與音符之間，
+            我感受到藝術、秩序與情感的交織。
+        </p>
+
+        <p>
+            鋼琴不僅是一種樂器，
+            更是一種探索內在世界與感受生活的方式。
+        </p>
+
+        <div class="piano" aria-hidden="true">
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key"></div>
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key"></div>
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key"></div>
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key black"></div>
+            <div class="key"></div>
+        </div>
+
+        <h3>Classical Composers</h3>
+
+        <div class="composers">
+            <div class="composer">J. S. Bach</div>
+            <div class="composer">W. A. Mozart</div>
+            <div class="composer">L. van Beethoven</div>
+            <div class="composer">Frédéric Chopin</div>
+        </div>
+    </div>
+</section>
+
+<section id="philosophy">
+    <div class="container">
+        <div class="number">03 / MY PHILOSOPHY</div>
+
+        <h2>個人理念</h2>
+
+        <div class="quote">
+            “One must imagine Sisyphus happy.”
+        </div>
+
+        <p class="author">— Albert Camus</p>
+
+        <p>我們必須想像薛西弗斯是幸福的。</p>
+
+        <div class="philosophy-text">
+            <p>
+                人生的價值不只在於抵達終點，
+                更在於持續探索與努力的過程。
+            </p>
+
+            <p>
+                保持好奇、獨立思考、終身學習，
+                在看似重複的日常中，
+                創造屬於自己的意義。
+            </p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>© 2026 楊玟展 / Sisyphus</p>
+    <p>Art · Knowledge · Philosophy</p>
+    <p>Designed with AI | Powered by GitHub Pages</p>
+    <a href="test.txt">GitHub Pages Test</a>
+</footer>
 
 </body>
 </html>
