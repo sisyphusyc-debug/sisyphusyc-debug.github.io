@@ -282,14 +282,14 @@ function trends(){
  const vs=a.map(p=>p[1]).filter(Number.isFinite),lo=Math.min(...vs),hi=Math.max(...vs),y=v=>vs.length&&hi!==lo?99-90*(v-lo)/(hi-lo):55,X=i=>i*800/(days.length-1||1);
  let line='',pen=false;
  a.forEach(([,v],i)=>{if(v===null){pen=false;return}line+=(pen?'L':'M')+X(i)+' '+y(v)+'h0.1';pen=true});
- return `<div class="mini"><div class="pair">${name}<b id="v${j}">${fmt(a.at(-1)[1])}</b></div><svg viewBox="0 0 800 110" preserveAspectRatio="none" data-sync="1"><path d="${line}" fill="none" stroke="${colors[j%5]}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path stroke="#e2efff88" d="M800 0V110"/></svg>${note(days[0]+'　／　'+(vs.length?fmt(lo)+' ～ '+fmt(hi):'無資料')+'　／　'+vs.length+' 筆')}</div>`
+ return `<div class="mini"><div class="pair">${name}<b id="sync-value-${j}">${fmt(a.at(-1)[1])}</b></div><svg viewBox="0 0 800 110" preserveAspectRatio="none" data-sync="1"><path d="${line}" fill="none" stroke="${colors[j%5]}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path stroke="#e2efff88" d="M800 0V110"/></svg>${note(days[0]+'　／　'+(vs.length?fmt(lo)+' ～ '+fmt(hi):'無資料')+'　／　'+vs.length+' 筆')}</div>`
  }).join(''))
 }
 
 function bindTrends(){
  const cross=$('cross');if(!cross)return;
  const at=i=>{const d=syncDays[i];cross.value=i;$('syncdate').textContent=d;
- area.querySelectorAll('[data-sync]').forEach((s,j)=>{$('v'+j).textContent=fmt(syncSeries[j][1][i][1]);s.lastElementChild.setAttribute('d','M'+(800*i/(syncDays.length-1||1))+' 0V110')})};
+ area.querySelectorAll('[data-sync]').forEach((s,j)=>{$('sync-value-'+j).textContent=fmt(syncSeries[j][1][i][1]);s.lastElementChild.setAttribute('d','M'+(800*i/(syncDays.length-1||1))+' 0V110')})};
  cross.oninput=()=>at(+cross.value);
  area.querySelectorAll('[data-sync]').forEach(s=>s.onpointermove=e=>{let b=s.getBoundingClientRect();at(Math.round(Math.min(1,Math.max(0,(e.clientX-b.left)/b.width))*(syncDays.length-1)))})
 }
