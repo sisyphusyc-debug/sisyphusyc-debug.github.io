@@ -108,7 +108,7 @@ def parse_twse(payload, expected):
     dealer=sum(v for k,v in rows.items() if k.startswith("自營商(") or k.startswith("自營商（"))
     total=rows["合計"]
     if abs(foreign+trust+dealer-total)>2: raise ValueError("TWSE total mismatch; check reporting scope")
-    return dict(date=actual,foreign=foreign/1e8,trust=trust/1e8,dealer=dealer/1e8,total=total/1e8)
+    return dict(date=actual,foreign=foreign/1e8,trust=trust/1e8,dealer=dealer/1e8,own=sum(v for k,v in rows.items() if k.startswith("自營商") and '自行' in k)/1e8,hedge=sum(v for k,v in rows.items() if k.startswith("自營商") and '避險' in k)/1e8,total=total/1e8)
 
 def twse_update():
     out=[]
@@ -154,6 +154,8 @@ def futures_update():
         person={"外資":"foreign","外資及陸資":"foreign","投信":"trust","自營商":"dealer"}.get(tai_identity(r))
         if not person:continue
         dt=tai_date(r);per.setdefault(dt,{"date":dt})[person]=int(number(field(r,"多空未平倉口數淨額","NetOpenInterestVolume")))
+        for prefix,suffix in [('多方','Long'),('空方','Short')]:
+            if prefix+'未平倉口數' in r:per[dt][person+suffix]=int(number(r[prefix+'未平倉口數']))
     rows=[r for r in per.values() if all(k in r for k in ("foreign","trust","dealer"))]
     merge_rows("futures",rows)
 
@@ -255,6 +257,168 @@ for k in ('large','futures'):
         except Exception as exc:
             print('History pending',k,dt,exc)
             break
+# Taiwan overview. A compact rolling archive avoids a per-symbol request loop.
+import zlib,base64,math
+from decimal import Decimal as Dec
+def pack(o):
+    return base64.b64encode(zlib.compress(json.dumps(o,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode(),9)).decode()
+def unpack(s):
+    return json.loads(zlib.decompress(base64.b64decode(s))) if s else {}
+def clean(s):
+    return re.sub(r'\s+','',html.unescape(re.sub('<[^>]*>','',str(s))))
+def num(s):
+    v=number(clean(s))
+    if not math.isfinite(v):raise ValueError('Nonfinite')
+    return v
+def tick(p):
+    return next(v for t,v in [(10,1),(50,5),(100,10),(500,50),(1000,100),(float('inf'),500)] if p<t)
+def price(code,name,close,delta,volume):
+    # Ordinary stock limit prices rounded inward to the permitted tick.
+    c=round(num(close)*100);base=c-round(num(delta)*100)
+    if min(base,c)<=0:raise ValueError('Invalid quote')
+    up=tick(base*11/1000);dn=tick(base*9/1000)
+    upper=max(base+tick(base/100),base*11//(10*up)*up)
+    lower=min(base-tick((base-1)/100),((base*9+10*dn-1)//(10*dn))*dn)
+    side=(1 if c==upper else -1 if c==lower else 0) if ordinary(code) else 0
+    return [clean(name),c/100,round((c/base-1)*100,3),round(num(volume)/1000,3),side]
+def ordinary(code):return bool(re.fullmatch('[1-9][0-9]{3}',code))
+def symbol(code):return ordinary(code) or bool(re.fullmatch('00[0-9]{2,4}[A-Z]?',code))
+def tw(path,d,**params):
+    time.sleep(1.2)
+    url='https://www.twse.com.tw/rwd/zh/'+path+'?'+urllib.parse.urlencode(dict(date=d.replace('-',''),response='json',**params))
+    obj=json.loads(get(url,10))
+    tabs=obj.get('tables') or [obj]
+    dt=obj.get('date','')
+    roc=str(int(d[:4])-1911)+'年'+d[5:7]+'月'+d[8:]+'日'
+    if obj.get('stat')!='OK' or (day(dt)!=d if dt else roc not in str(obj)[:900]):
+        raise ValueError('No confirmed '+path+' '+d)
+    return tabs
+def table_for(tabs,word):
+    for t in tabs:
+        if word in ''.join(t.get('fields',[])):return t['data']
+    raise ValueError(word+' not in '+str([t.get('fields',[])[:4] for t in tabs])[:125])
+def browse(d):
+    tabs=tw('afterTrading/MI_INDEX',d,type='ALLBUT0999')
+    breadth=[]
+    for t in tabs:
+        for r in t.get('data',[]):
+            if len(r)==3 and ('上漲' in r[0] or '下跌' in r[0] or '持平' in r[0]):
+                breadth.extend(map(int,re.findall('[0-9]+',clean(r[2]).replace(',',''))))
+    if len(breadth)!=5:raise ValueError('Breadth '+str(breadth))
+    q={}
+    for r in table_for(tabs,'收盤價'):
+        code=clean(r[0])
+        if not symbol(code):continue
+        sign=clean(r[9])
+        if sign not in ('+','-','','−','＋','－'):continue
+        try:q[code]=price(code,r[1],r[8],num(r[10])*(-1 if sign in ('-','−','－') else 1),r[2])
+        except ValueError:continue
+    if len(q)<600:raise ValueError('Few quotes '+str(len(q)))
+    return dict(date=d,counts=breadth,quotes=q)
+def institutions(d):
+    t=tw('fund/T86',d,selectType='ALLBUT0999')[0]
+    f=t['fields']
+    cols=[next(i for i,x in enumerate(f) if x.startswith(p) and '買賣超股數' in x) for p in ['外陸資','投信','自營商','三大法人']]
+    return {clean(r[0]):[int(num(r[i])) for i in cols] for r in t['data'] if symbol(clean(r[0]))}
+def margin(d,full):
+    tabs=tw('marginTrading/MI_MARGN',d,selectType='ALL' if full else 'MS')
+    rr=next(t['data'] for t in tabs if len(t.get('data',[]))==3 and '融資' in str(t['data'][0][0]))
+    a,b,c=rr
+    if '融券' not in b[0] or '金額' not in c[0]:raise ValueError('Credit order')
+    cur,old=num(c[5])/1e5,num(c[4])/1e5
+    summary=dict(date=d,balance=cur,change=round(cur-old,5),long=num(a[5]),short=num(b[5]),dl=num(a[5])-num(a[4]),ds=num(b[5])-num(b[4]))
+    if full:
+        movers={}
+        for t in tabs:
+            if len(t.get('data',[]))<100:continue
+            for r in t['data']:
+                if not ordinary(clean(r[0])) or len(r)<13:continue
+                try:movers[clean(r[0])]=[clean(r[1]),int(num(r[6])-num(r[5])),int(num(r[12])-num(r[11]))]
+                except ValueError:continue
+        if movers:summary['leaders']=[max([[i,*r] for i,r in movers.items()],key=lambda r:r[j]*sign) for j in (2,3) for sign in (1,-1)]
+    return summary
+def micro():
+    page=get('https://www.taifex.com.tw/cht/3/futDailyMarketExcel?commodity_id=TMF')
+    d=day(re.search(r'日期[：:]?(\d{4}/\d+/\d+)',clean(page)).group(1))
+    for r in cells(page):
+        if len(r)>=8 and r[0]=='TMF' and re.fullmatch('[0-9]{6}',r[1]) and '%' in r[7]:
+            v=num(r[7].replace('▲','').replace('▼','-').replace('%',''))
+            if abs(v)<=11:return dict(date=d,contract=r[1],pct=v,close=num(r[5]))
+    raise ValueError('TMF missing')
+def targets():
+    rows=cells(get('https://www.taifex.com.tw/cht/2/stockLists'))
+    ids=sorted({r[2] for r in rows if len(r)>4 and symbol(r[2]) and ('●' in r[4] or '股票期貨標的' in r[4])})
+    if len(ids)<50:raise ValueError('Stock futures list '+str(len(ids)))
+    return ids
+def otc(d,kind):
+    route='afterTrading/dailyQuotes' if kind=='quotes' else 'insti/dailyTrade'
+    time.sleep(1)
+    url='https://www.tpex.org.tw/www/zh-tw/'+route+'?'+urllib.parse.urlencode(dict(date=d.replace('-','/'),response='json',type='All',id='',sect='AL'))
+    obj=json.loads(get(url,9))
+    tabs=obj.get('tables',[])
+    t=max(tabs,key=lambda x:len(x.get('data',[])))
+    stamp=obj.get('date') or t.get('date')
+    if not stamp:
+        m=re.search(r'(\d{3,4})年(\d+)月(\d+)日',t.get('title',''))
+        stamp='/'.join(m.groups()) if m else ''
+    if day(stamp)!=d:raise ValueError('TPEx date '+str(stamp))
+    out={};f=t['fields']
+    if kind=='quotes':
+        i=next(i for i,y in enumerate(f) if '成交股數' in y)
+        if '收盤' not in f[2] or '漲跌' not in f[3]:raise ValueError(str(f[:6]))
+    else:
+        cols=[j for j,y in enumerate(f) if '買賣超' in y]
+        if len(cols)!=8:raise ValueError(str(f)[:130])
+    for r in t['data']:
+        k=clean(r[0])
+        if not symbol(k):continue
+        try:out[k]=price(k,r[1],r[2],r[3],r[i]) if kind=='quotes' else [int(num(r[cols[j]])) for j in (0,3,6,7)]
+        except ValueError:continue
+    if len(out)<350:raise ValueError('TPEx sample too small')
+    return out
+
+def overview_update():
+    global changed
+    before=data.get('twOverview',{})
+    o=dict(before)
+    days=[r['date'] for r in data['market'][-62:]]
+    d=days[-1]
+    def assign(k,fn):
+        v=fn()
+        if v:o[k]=v
+    try_run('TWSE prices',lambda:assign('listed',lambda:browse(d)))
+    try_run('TMF',lambda:assign('micro',micro))
+    try_run('Stock futures',lambda:assign('targets',targets))
+    try_run('TPEx quotes',lambda:assign('otc',lambda:dict(date=d,quotes=otc(d,'quotes'))))
+    archive=unpack(o.get('archive'))
+    for src,fn in [('TW',institutions),('OT',lambda dt:otc(dt,'flows'))]:
+        hist=archive.setdefault(src,{})
+        for dt in ([d]+[x for x in reversed(days[-30:-1]) if x not in hist])[:31]:
+            try:
+                records=fn(dt)
+                if len(records)<350:raise ValueError('Few symbols')
+                hist[dt]=records
+            except Exception as exc:
+                errors.append(src+' '+dt+' '+str(exc)[:130])
+                print(errors[-1]);break
+        archive[src]={x:hist[x] for x in days[-30:] if x in hist}
+    o['archive']=pack(archive)
+    o['tradingDays']=days
+    margins={r['date']:r for r in o.get('credit',[])}
+    for dt in [d]+[x for x in reversed(days[-31:-1]) if x not in margins]:
+        try:margins[dt]=margin(dt,dt==d)
+        except Exception as exc:
+            errors.append('Margin '+dt+' '+str(exc)[:110])
+            if dt==d:
+                try:margins[dt]=margin(dt,False)
+                except Exception:pass
+            break
+    o['credit']=[margins[x] for x in sorted(margins)[-250:]]
+    print('Overview',d,{k:len(v) for k,v in archive.items()},len(margins))
+    if o!=before:data['twOverview']=o;changed=True
+
+try_run('TW overview',overview_update)
+
 if changed:
     data["status"]="refreshed"
     data["generatedAt"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
