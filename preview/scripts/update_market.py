@@ -279,14 +279,14 @@ def price(code,name,close,delta,volume):
     up=tick(base*11/1000);dn=tick(base*9/1000)
     upper=max(base+tick(base/100),base*11//(10*up)*up)
     lower=min(base-tick((base-1)/100),((base*9+10*dn-1)//(10*dn))*dn)
-    side=(1 if c==upper else -1 if c==lower else 0) if ordinary(code) else 0
+    side=(1 if c==upper else -1 if c==lower else 0) if ordinary(code) and '-DR' not in name else 0
     return [clean(name),c/100,round((c/base-1)*100,3),round(num(volume)/1000,3),side]
 def ordinary(code):return bool(re.fullmatch('[1-9][0-9]{3}',code))
 def symbol(code):return ordinary(code) or bool(re.fullmatch('00[0-9]{2,4}[A-Z]?',code))
 def tw(path,d,**params):
     time.sleep(1.2)
     url='https://www.twse.com.tw/rwd/zh/'+path+'?'+urllib.parse.urlencode(dict(date=d.replace('-',''),response='json',**params))
-    obj=json.loads(get(url,10))
+    obj=json.loads(get(url,28 if path.endswith("MARGN") else 14))
     tabs=obj.get('tables') or [obj]
     dt=obj.get('date','')
     roc=str(int(d[:4])-1911)+'年'+d[5:7]+'月'+d[8:]+'日'
@@ -351,30 +351,23 @@ def targets():
     if len(ids)<50:raise ValueError('Stock futures list '+str(len(ids)))
     return ids
 def otc(d,kind):
-    route='afterTrading/dailyQuotes' if kind=='quotes' else 'insti/dailyTrade'
-    time.sleep(1)
-    url='https://www.tpex.org.tw/www/zh-tw/'+route+'?'+urllib.parse.urlencode(dict(date=d.replace('-','/'),response='json',type='All',id='',sect='AL'))
-    obj=json.loads(get(url,9))
-    tabs=obj.get('tables',[])
-    t=max(tabs,key=lambda x:len(x.get('data',[])))
-    stamp=obj.get('date') or t.get('date')
-    if not stamp:
-        m=re.search(r'(\d{3,4})年(\d+)月(\d+)日',t.get('title',''))
-        stamp='/'.join(m.groups()) if m else ''
-    if day(stamp)!=d:raise ValueError('TPEx date '+str(stamp))
-    out={};f=t['fields']
-    if kind=='quotes':
-        i=next(i for i,y in enumerate(f) if '成交股數' in y)
-        if '收盤' not in f[2] or '漲跌' not in f[3]:raise ValueError(str(f[:6]))
-    else:
-        cols=[j for j,y in enumerate(f) if '買賣超' in y]
-        if len(cols)!=8:raise ValueError(str(f)[:130])
-    for r in t['data']:
-        k=clean(r[0])
-        if not symbol(k):continue
-        try:out[k]=price(k,r[1],r[2],r[3],r[i]) if kind=='quotes' else [int(num(r[cols[j]])) for j in (0,3,6,7)]
+    suffix=('aftertrading/DAILY_CLOSE_quotes/stk_quote_result.php?l=zh-tw&o=data' if kind=='quotes'
+            else '3insti/DAILY_TradE/3itrade_hedge_result.php?l=zh-tw&o=data&se=EW&t=D')
+    page=get('https://www.tpex.org.tw/web/stock/'+suffix,28)
+    out={}
+    for row in csv.reader(io.StringIO(page)):
+        r=[v.strip(' ="') for v in row]
+        if len(r)<10 or not symbol(r[1]):continue
+        try:
+            if day(r[0])!=d:continue
+            k=r[1]
+            if kind=='quotes':
+                out[k]=price(k,r[2],r[3],r[4],r[9])
+            elif len(r)>=25:
+                vals=[int(num(r[i])) for i in [5,14,23,24]]
+                if sum(vals[:3])==vals[-1]:out[k]=vals
         except ValueError:continue
-    if len(out)<350:raise ValueError('TPEx sample too small')
+    if len(out)<300:raise ValueError('TPEx '+str(len(out))+' '+page[:110])
     return out
 
 def overview_update():
@@ -393,7 +386,7 @@ def overview_update():
     archive=unpack(o.get('archive'))
     for src,fn in [('TW',institutions),('OT',lambda dt:otc(dt,'flows'))]:
         hist=archive.setdefault(src,{})
-        for dt in ([d]+[x for x in reversed(days[-30:-1]) if x not in hist])[:31]:
+        for dt in ([d]+[x for x in reversed(days[-30:-1]) if x not in hist])[:(1 if src=="OT" else 31)]:
             try:
                 records=fn(dt)
                 if len(records)<350:raise ValueError('Few symbols')
@@ -403,6 +396,9 @@ def overview_update():
                 print(errors[-1]);break
         archive[src]={x:hist[x] for x in days[-30:] if x in hist}
     o['archive']=pack(archive)
+    if o.get('micro',{}).get('date')==d and o.get('listed',{}).get('date')==d:
+        lamps=dict(o.get('inputs',{}));lamps[d]=[o['micro']['pct'],*o['listed']['counts'][::2][:2]]
+        o['inputs']={k:lamps[k] for k in days if k in lamps}
     o['tradingDays']=days
     margins={r['date']:r for r in o.get('credit',[])}
     for dt in [d]+[x for x in reversed(days[-31:-1]) if x not in margins]:
@@ -410,7 +406,9 @@ def overview_update():
         except Exception as exc:
             errors.append('Margin '+dt+' '+str(exc)[:110])
             if dt==d:
-                try:margins[dt]=margin(dt,False)
+                try:
+                    margins[dt]=margin(dt,False)
+                    continue
                 except Exception:pass
             break
     o['credit']=[margins[x] for x in sorted(margins)[-250:]]
