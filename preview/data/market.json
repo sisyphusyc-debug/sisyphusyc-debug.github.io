@@ -1,0 +1,24 @@
+{
+  "generatedAt":"2026-12-24T09:00:00+08:00",
+  "status":"initial",
+  "series":{
+    "us2y":{"name":"美國 2 年期公債","unit":"%","source":"FRED · DGS2（Federal Reserve）","url":"https://fred.stlouisfed.org/series/DGS2","points":[["2026-12-16",4.71],["2026-12-17",4.81],["2026-12-18",4.81],["2026-12-21",4.86],["2026-12-22",4.85]]},
+    "us10y":{"name":"美國 10 年期公債","unit":"%","source":"FRED · DGS10（Federal Reserve）","url":"https://fred.stlouisfed.org/series/DGS10","points":[["2026-12-16",4.90],["2026-12-17",4.99],["2026-12-18",4.98],["2026-12-21",5.02],["2026-12-22",5.02]]},
+    "usvix":{"name":"美國 VIX","unit":"點","source":"CBOE via FRED · VIXCLS","url":"https://fred.stlouisfed.org/series/VIXCLS","points":[["2026-12-11",23.25],["2026-12-14",24.61],["2026-12-15",25.40],["2026-12-16",23.77],["2026-12-17",20.38],["2026-12-18",17.39],["2026-12-21",17.00],["2026-12-22",17.35]]},
+    "twvix":{"name":"台指 VIX","unit":"點","source":"臺灣期交所","url":"https://www.taifex.com.tw/indes/index.aspx","points":[["2026-12-22",37.42],["2026-12-23",39.14]]},
+    "fedLower":{"name":"Fed 目標利率下限","unit":"%","source":"Federal Reserve / FRED","url":"https://fred.stlouisfed.org/series/DFEDTARL","points":[["2026-12-08",3.75],["2026-12-10",4.00],["2026-12-20",4.00]]},
+    "fedUpper":{"name":"Fed 目標利率上限","unit":"%","source":"Federal Reserve / FRED","url":"https://fred.stlouisfed.org/series/DFEDTARU","points":[["2026-12-08",4.00],["2026-12-10",4.25],["2026-12-20",4.25]]},
+    "cpi":{"name":"美國 CPI 年增率","unit":"%","source":"BLS · CPI-U（未季調）","url":"https://www.bls.gov/news.release/cpi.nr0.htm","points":[["2026-11-01",3.7]]},
+    "nfp":{"name":"美國非農就業月增","unit":"千人","source":"BLS · Employment Situation（季調）","url":"https://www.bls.gov/news.release/empsit.nr0.htm","points":[["2026-11-01",-6]]},
+    "unrate":{"name":"美國失業率","unit":"%","source":"BLS via FRED · UNRATE（季調）","url":"https://fred.stlouisfed.org/series/UNRATE","points":[["2026-07-01",4.1],["2026-08-01",4.1],["2026-09-01",4.2],["2026-10-01",4.1],["2026-11-01",4.0]]}
+  },
+  "flows":[
+    {"date":"2026-12-01","foreign":17.60685646,"trust":245.83825888,"dealer":1.9973165,"total":265.44243184},
+    {"date":"2026-12-18","foreign":207.70858207,"trust":-10.82472535,"dealer":17.81352428,"total":214.697381},
+    {"date":"2026-12-23","foreign":104.3749307,"trust":-95.11529290,"dealer":-58.74529345,"total":-49.48565565}
+  ],
+  "futures":[{"date":"2026-12-23","foreign":-98603,"trust":96365,"dealer":-2083}],
+  "options":[{"date":"2026-12-23","buyCall":6.86983,"sellCall":2.63482,"buyPut":6.98411,"sellPut":7.2038}],
+  "events":[{"date":"2027-01-08","time":"08:30 ET","name":"美國非農就業（12月）","source":"BLS","url":"https://www.bls.gov/schedule/2027/01_sched_list.htm"},{"date":"2027-01-13","time":"08:30 ET","name":"美國 CPI（12月）","source":"BLS","url":"https://www.bls.gov/schedule/2027/01_sched_list.htm"},{"date":"2027-01-27","time":"14:00 ET","name":"FOMC 利率決策","source":"Federal Reserve","url":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}],
+  "notes":{"flows":"TWSE 上市市場，非櫃買合併；金額億元新台幣。自營商為自行買賣與避險合計，外資不含外資自營商。初始資料僅為已核對的數個日期，非完整月份。12/23 採含鉅額版本。","options":"TAIFEX 臺指選擇權、外資未平倉契約金額，原始買賣方均以正數顯示，單位億元新台幣，不是買賣超或直接多空判斷。","futures":"TAIFEX 臺股期貨三大法人，各類未平倉多空淨口數（多方減空方），含鉅額。"}
+}
