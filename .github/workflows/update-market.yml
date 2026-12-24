@@ -2,7 +2,9 @@ name: Refresh public market data
 on:
   schedule:
     - cron: '15 0 * * 1-6'
-    - cron: '30 12 * * 1-5'
+    - cron: '15 22 * * 0-5'
+    - cron: '15 6 * * 1-5'
+    - cron: '30 7,9,12,14 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and validate public sources
@@ -26,3 +28,4 @@ jobs:
             git commit -m "Refresh public market observations"
             git push
           fi
+
