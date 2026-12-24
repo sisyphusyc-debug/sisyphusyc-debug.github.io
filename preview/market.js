@@ -1,78 +1,242 @@
+// Sisyphus Market Lab · shared by the home page and full screen view
+(()=>{
 'use strict';
-const $=id=>document.getElementById(id), S=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2}), colors=['#54c8ff','#ffbd64','#c69aff'];
-let data=null,limit=60,flowMode='daily',redrawTimer;
-const point=(key)=>data.series[key]?.points?.at(-1);
-const num=(v,digits=2)=>Number.isFinite(v)?Number(v).toLocaleString('zh-TW',{minimumFractionDigits:digits,maximumFractionDigits:digits}):'—';
-const signed=(v,digits=2)=>Number.isFinite(v)?(v>0?'+':'')+num(v,digits):'—';
-const trend=v=>v>0?'up':v<0?'down':'flat';
-const seriesPoints=key=>data.series[key]?.points||[];
-function element(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+const $=id=>document.getElementById(id),root=document.querySelector('.lab-main'),head=root.querySelector('.lab-heading');
+head.querySelector('p:last-child').textContent='V4.0　／　總經動向　·　利率政策　·　市場反應';
+root.replaceChildren(head);
+const area=document.createElement('div');area.id='v4';root.append(area);
+const style=document.createElement('style');
+style.textContent=`
+#v4{font:15px/1.65 Arial,"Microsoft JhengHei",sans-serif;color:#ecf3ff;font-variant-numeric:tabular-nums;letter-spacing:0;text-align:left;min-width:0}
+#v4 *{box-sizing:border-box}#v4 a{color:#85ccff;text-decoration:none}#v4 a:hover{text-decoration:underline}
+#v4 .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+#v4 button{font:inherit;font-size:14px;cursor:pointer;padding:6px 13px;background:#0e141d;color:#b3c3d6;border:1px solid #263546;border-radius:7px;text-align:left}
+#v4 button:hover,#v4 button[aria-pressed=true]{color:#9bdfff;border-color:#57bbfa;background:#102638}
+#v4 .countries button{flex:1;font-size:clamp(17px,2vw,22px);padding:15px 4%;font-weight:700}
+#v4 .countries button[aria-pressed=true]{color:#07131e;background:#86d4ff}
+#v4 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(192px,46%),1fr));margin:16px 0}
+#v4 .tiles>*{padding:14px;min-width:0;background:#0b1017;border:1px solid #202d3a;border-radius:10px}
+#v4 strong{display:block;font:600 clamp(19px,2vw,26px)/1.5 Arial,sans-serif;color:white;overflow-wrap:anywhere}
+#v4 .box{background:#090e15;border:1px solid #202c39;border-radius:12px;padding:clamp(12px,2vw,24px);margin:16px 0}
+#v4 h3{font:bold 19px/1.5 "Microsoft JhengHei",sans-serif;color:#f4f8ff;margin:0 0 9px;letter-spacing:.3px}
+#v4 small,#v4 .note{display:block;color:#99acbf;font:13px/1.85 Arial,"Microsoft JhengHei",sans-serif}
+#v4 .warn{color:#ffd280}#v4 .pos{color:#ff8d92}#v4 .neg{color:#55dfb4}
+#v4 .scroll{overflow:auto;max-height:480px;margin:12px 0}
+#v4 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min-width:0}
+#v4 th,#v4 td{padding:10px 13px;text-align:right;white-space:nowrap;border:0;border-bottom:1px solid #1c2938}
+#v4 th{position:sticky;top:0;color:#a2b7cc;background:#111c29;z-index:2}
+#v4 tr>*:first-child{position:sticky;left:0;text-align:left;background:#101a25;z-index:1}
+#v4 th:first-child{z-index:3}#v4 tr:hover td{box-shadow:inset 0 0 0 40px #92cfff13}
+#v4 svg{width:100%;display:block;overflow:visible;touch-action:pan-y}
+#v4 summary{cursor:pointer;color:#92cfff;margin:14px 0}
+#v4 .tip{font-size:14px;min-height:30px;margin:6px 0;color:#d6e7fa}
+#v4 .dot{color:#7ccfff;font-size:12px;letter-spacing:2px}
+@media(max-width:550px){#v4 .tiles>*{padding:9px}#v4 button{padding:6px 9px}#v4 .tiles small{font-size:12px}#v4 .tiles strong{font-size:18px}#v4 td,#v4 th{padding:9px}}
+`;
+document.head.append(style);
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toLocaleString('zh-TW',{maximumFractionDigits:n}):'—',
+signed=x=>(x>0?'+':'')+fmt(x),tone=x=>x>0?'pos':x<0?'neg':'',
+link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`,
+box=(title,body)=>`<div class="box"><h3>${title}</h3>${body}</div>`,
+note=t=>`<small>${t}</small>`,
+table=(h,rows)=>`<div class="scroll"><table><thead><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`,
+btn=(k,v,t,on)=>`<button data-act="${k}" data-val="${v}" aria-pressed="${on}">${t}</button>`,
+group=(k,items,active,cls='')=>`<div class="vrow ${cls}">${items.map(([v,t])=>btn(k,v,t,String(active)===String(v))).join('')}</div>`,
+choices=(k,ns,a)=>group(k,ns.map(n=>[n,n+' 日']),a),
+colors=['#75cbff','#ffc56c','#bc9dff','#64e4bd','#ff8498'],
+fed='https://www.federalreserve.gov/monetarypolicy/',fx='https://www.taifex.com.tw/cht/3/',se='https://www.twse.com.tw/zh/',
+tabs=[['經濟數據','Fed 與點陣圖','美債與利差','匯率與波動','事件日曆'],['籌碼總覽','法人趨勢','期現四象限','期貨與選擇權','台灣總經']];
+let D,S,dates,rows,plots,country=0,tab=0,key='',months=12,period=5,trail=10,look=60,selected=['top5','top10','tx','taiex'];
+const points=k=>S[k]?.points||[],latest=k=>points(k).at(-1)?.[1],diff=(k,n=1)=>latest(k)-points(k).at(-1-n)?.[1];
+function prepare(){
+ S={...D.series};
+ const two=new Map(points('us2y'));
+ S.spread={name:'10Y − 2Y 利差',unit:'bp',url:S.us10y.url,points:points('us10y').filter(([d])=>two.has(d)).map(([d,v])=>[d,Math.round((v-two.get(d))*100)])};
+ const fields=[
+ ['market','amount','成交金額','億',se+'trading/historical/fmtqik.html'],['market','taiex','加權指數','點',se+'trading/historical/fmtqik.html'],
+ ...['外資','投信','自營商','三大法人合計'].map((n,i)=>['flows',['foreign','trust','dealer','total'][i],n,'億',se+'trading/foreign/bfi82u.html']),
+ ...['外資 TX','投信 TX','自營商 TX'].map((n,i)=>['futures',['foreign','trust','dealer'][i],n+' 淨留倉','口',fx+'futContractsDate',['tx','tt','td'][i]]),
+ ...['前五大淨留倉','前十大淨留倉','全市場未平倉'].map((n,i)=>['large',['top5','top10','oi'][i],n,'口',fx+'largeTraderFutQry']),
+ ['ratios','pcr','未平倉 PCR','%',fx+'pcRatioExcel'],
+ ...['買進買權','賣出買權','買進賣權','賣出賣權'].map((n,i)=>['options',['buyCall','sellCall','buyPut','sellPut'][i],'外資 '+n,'億',fx+'callsAndPutsDate'])];
+ rows={};
+ for(const [src,col,name,unit,url,k=col] of fields){
+ const a=(D[src]||[]).filter(r=>Number.isFinite(r[col])).map(r=>[r.date,r[col]]);
+ S[k]={name,unit,url,points:a};for(const [d,v] of a)(rows[d]??={})[k]=v;
+ }
+ dates=Object.keys(rows).sort();
+}
+function tile(k){
+ const s=S[k],a=points(k),v=latest(k),c=diff(k),d=a.at(-1)?.[0];
+ if(!s||!d)return '';
+ const age=(Date.now()-Date.parse(d))/86400000;
+ return btn('key',k,`${s.name}<strong>${fmt(v,k==='twd'?3:2)} <span style="font-size:14px">${s.unit}</span></strong>${note(d+(age>(k==='gdp'?190:['cpi','core','ppi','pce','cpce','nfp','unrate'].includes(k)?80:k==='claims'?20:8)?' · 資料較舊':'')+(k==='twvix'?' · 非自動更新':''))}${Number.isFinite(c)?`<small>前值 ${fmt(a.at(-2)[1])}　<span class="${tone(c)}">${signed(c)}${s.unit==='%'?' pp':''}</span></small>`:''}`,key===k)
+}
+function plot(series,base=null,xy=false){
+ const id='graph'+plots.length;plots.push([id,series,base,xy]);
+ return `<div id="${id}"></div>`;
+}
+function draw([id,series,base,xy]){
+ const el=$(id),W=Math.max(265,el.clientWidth),H=280,left=W<480?54:76,right=W-14,top=21,bottom=244;
+ const data=series.filter(s=>s[1].length);
+ if(!data.length){el.innerHTML=note('尚無符合日期的資料');return}
+ const all=data.flatMap(s=>s[1]),X=p=>xy?p[0]:Date.parse(p[0]),xs=all.map(X),ys=all.map(p=>p[1]);
+ if(base!==null)ys.push(base);
+ let lo=Math.min(...ys),hi=Math.max(...ys),from=Math.min(...xs),to=Math.max(...xs);
+ if(xy){hi=Math.max(1,hi,-lo)*1.15;lo=-hi;to=Math.max(1,to,-from)*1.15;from=-to}
+ if(lo===hi){lo--;hi++}
+ const x=v=>left+(right-left)*(v-from)/(to-from||1),y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo),
+ line=(a,b,c,d,col='#233142')=>`<path d="M${a} ${b}L${c} ${d}" stroke="${col}"/>`,
+ label=(a,b,t,anchor='start')=>`<text x="${a}" y="${b}" fill="#a2b6cd" text-anchor="${anchor}" font-size="11">${t}</text>`;
+ let svg='';
+ for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;svg+=line(left,y(v),right,y(v))+label(left-6,y(v)+4,fmt(v),'end')}
+ if(base!==null)svg+=line(left,y(base),right,y(base),'#b0bed2');
+ if(xy){
+ svg+=line(x(0),top,x(0),bottom,'#b0bed2');
+ for(const [i,t] of ['現賣 · 期增','現買 · 期增','現賣 · 期減','現買 · 期減'].entries())svg+=label(i%2?right:left,i<2?13:239,t,i%2?'end':'start');
+ }
+ for(let i=0;i<=(W<560?2:4);i++){
+ const n=W<560?2:4,v=from+(to-from)*i/n;
+ if(i&&from===to)break;
+ svg+=label(x(v),268,xy?fmt(v,0):new Date(v).toISOString().slice(0,10),!i?'start':i===n?'end':'middle')
+ }
+ data.forEach(([name,a],j)=>{
+ let col=colors[j],coords=a.map(p=>x(X(p)).toFixed(1)+','+y(p[1]).toFixed(1));
+ svg+=`<polyline points="${coords.join(' ')}" fill="none" stroke="${col}" stroke-width="${xy?1:2}" opacity="${xy?.52:1}"/>`;
+ a.forEach((p,i)=>{if(xy||i===a.length-1||a.length<25)svg+=`<circle cx="${x(X(p))}" cy="${y(p[1])}" r="${xy?(i===a.length-1?7:4):3}" fill="${xy&&i===a.length-1?'#ffd477':col}"/>`})
+ });
+ el.innerHTML=`<div class="vrow">${data.map(([n],i)=>`<span style="color:${colors[i]}">● ${n}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${data.map(a=>a[0]).join('、')}">${svg}<path stroke="#eee9" stroke-dasharray="3 4"/></svg><div class="tip"></div>`;
+ const chart=el.querySelector('svg'),tip=el.querySelector('.tip');
+ function show(p){
+ tip.textContent=xy?p[2]+'　現貨 '+signed(p[0])+' 億　期貨變化 '+signed(p[1])+' 口':p[0]+'　'+data.map(([n,a])=>n+' '+fmt(a.find(q=>q[0]===p[0])?.[1],3)).join('　');
+ chart.lastElementChild.setAttribute('d',`M${x(X(p))} ${top}V${bottom}`);
+ }
+ show(xy?all.at(-1):all.find(p=>X(p)===to));
+ chart.onpointermove=e=>{let r=chart.getBoundingClientRect(),dist=p=>Math.hypot(x(X(p))-(e.clientX-r.left)*W/r.width,xy?y(p[1])-(e.clientY-r.top)*H/r.height:0);show(all.reduce((p,q)=>dist(p)<dist(q)?p:q))};
+}
 
-// Both dashboard views load this file. Keep the times aligned with update-market.yml (UTC+8).
-function manualNote(){
-  const note=element('small','（非自動更新）','manual-note');
-  note.style.cssText='font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap';
-  return note;
+function explore(keys,compare=[]){
+ const valid=keys.filter(k=>points(k).length);
+ if(!valid.length)return note('尚未取得資料');
+ if(!valid.includes(key))key=valid[0];
+ const s=S[key],last=points(key).at(-1),cut=new Date(last[0]);cut.setUTCMonth(cut.getUTCMonth()-months);
+ const range=k=>points(k).filter(p=>!months||Date.parse(p[0])>=+cut);
+ const list=compare.includes(key)?[key,...compare.filter(k=>k!==key&&S[k])]:[key];
+ const start=new Date(last[0]);start.setUTCFullYear(start.getUTCFullYear()-look);
+ const a=range(key),sample=look<10?points(key).filter(p=>Date.parse(p[0])>=+start):points(key).slice(-look),enough=look<10?Date.parse(points(key)[0][0])<=+start:sample.length>=look,pct=100*sample.filter(p=>p[1]<=last[1]).length/sample.length;
+ return '<div class="tiles">'+valid.map(tile).join('')+'</div>'+box(s.name+'　·　'+s.unit,
+ group('months',[[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y'],[60,'5Y'],[120,'10Y'],[0,'全部']],months)+
+ plot(list.map(k=>[S[k].name,range(k)]),['spread','nfp','foreign','trust','dealer','total','tx','tt','td','top5','top10'].includes(key)?0:key==='pcr'?100:null)+
+ note(`${a[0][0]} 至 ${last[0]}　·　${a.length} 筆　·　${link(s.url,'資料來源')}　${['cpi','nfp','core','ppi','unrate','pce','cpce','gdp'].includes(key)?'日期為統計期起日，數值可能修訂。':''}`)+
+ group('look',[60,120,250,3,5].map(n=>[n,n+(n<10?' 年':' 筆')]),look)+
+ note(`近 ${sample.length} 筆　低 ${fmt(Math.min(...sample.map(p=>p[1])))}　高 ${fmt(Math.max(...sample.map(p=>p[1])))}　${!enough?'樣本未滿，暫不計算百分位':'小於或等於現值的比例 '+fmt(pct,1)+'%'}`)+
+ '<details><summary>檢視區間明細</summary>'+table(['觀測日',s.name+' ('+s.unit+')'],a.slice().reverse().map(([d,v])=>[d,fmt(v,4)]))+'</details>')
 }
-function showUpdatePolicy(){
-  const schedule=element('div',null,'update-schedule');
-  schedule.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:3px 16px;margin:0 0 16px;font-size:13px;color:var(--muted)';
-  const title=element('span','GitHub Actions 自動更新');
-  title.style.color='var(--blue)';
-  schedule.append(title,element('span','台灣時間（UTC+8）'),element('span','週一至週六 08:15'),element('span','週一至週五 20:30'));
-  document.querySelector('.lab-heading')?.after(schedule);
-  document.querySelector('.fed-detail > div > span')?.append(manualNote());
-  document.querySelector('#calendar .lab-section-title h2')?.append(manualNote());
-  const legend=$('vix-chart')?.closest('.panel')?.querySelector('.legend');
-  const taiwan=legend?.querySelector('i')?.nextSibling;
-  if(taiwan?.nodeType===Node.TEXT_NODE){
-    const label=element('span',taiwan.textContent.trim());
-    label.append(manualNote());
-    taiwan.replaceWith(label);
-  }
-  $('overview-cards')?.querySelector('.metric > span')?.append(manualNote());
+function usa(){
+ if(tab===0)return link('https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/','ISM 採購經理人報告')+'　'+link('https://www.conference-board.org/topics/consumer-confidence/','美國消費者信心指數')+explore(['unrate','nfp','claims','cpi','core','ppi','pce','cpce','gdp'],['cpi','core','ppi','pce','cpce'])+note('初領為週資料，非農為季調後月增減。CPI 採未季調指數，PPI 與 PCE 採季調指數計算年增率。pp 代表百分點。');
+ if(tab===1){
+ const lower=new Map(points('fedLower')),changes=points('fedUpper').filter(([d,v],i,a)=>i&&lower.has(d)&&v!==a[i-1][1]).reverse();
+ const dots=[[4.875,0,8,1,0,0],[4.625,0,9,3,0,0],[4.375,0,0,2,0,0],[4.125,18,0,5,2,0],[4,0,0,0,0,1],[3.875,0,0,5,6,2],[3.625,0,1,1,4,3],[3.5,0,0,0,0,3],[3.375,0,0,0,3,3],[3.25,0,0,0,0,2],[3.125,0,0,0,2,1],[3,0,0,0,0,3]];
+ const hdr=['利率 %','2026','2027','2028','2029','長期'];
+ return box('聯邦基金利率目標區間　'+fmt(latest('fedLower'))+'% – '+fmt(latest('fedUpper'))+'%',
+ link(fed+'fomccalendars.htm','FOMC 聲明、會議紀錄與日程')+'　'+link('https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html','CME FedWatch 升降息機率')+note('機率請至 CME 查看。下表為參與者對適當利率的評估，並非市場機率。'))+
+ box('FOMC 點陣圖　／　2026.12.09',note('非自動更新　·　每點代表一位參與者的年末或長期利率預測，空白列已省略。')+
+ table(hdr,[['12 月中位數','4.1','4.6','4.1','3.6','3.4'],['9 月中位數','4.1','4.1','3.9','3.6','3.2'],...dots.map(([v,...a])=>[v.toFixed(3),...a.map(n=>n?'<span class="dot">'+'●'.repeat(n)+'</span> '+n:'')])])+link(fed+'fomcprojtabl20261209.htm','聯準會經濟預測摘要'))+
+ explore(['fedUpper','fedLower','us2y'],['fedUpper','fedLower','us2y'])+
+ box('歷次目標利率變動',table(['生效日','下限','上限','變動 bp'],changes.map(([d,v],i)=>[d,fmt(lower.get(d))+'%',fmt(v)+'%',signed((v-(changes[i+1]?.[1]??points('fedUpper')[0][1]))*100)])))
+ }
+ if(tab===2)return box('殖利率曲線　／　'+(latest('spread')<0?'倒掛':latest('spread')===0?'持平':'正斜率'),note('同日 10 年期減 2 年期。1 bp 為 0.01 個百分點，變化按各序列觀測筆數計算。')+table(['美債','最新日期','5 筆 Δ bp','20 筆 Δ bp','60 筆 Δ bp'],['us2y','us10y','spread'].map(k=>[S[k].name,points(k).at(-1)[0],...[5,20,60].map(n=>signed(Math.round(diff(k,n)*(k==='spread'?1:100))))])))+explore(['us10y','us2y','spread'],['us10y','us2y']);
+ if(tab===3)return note('廣義美元指數為 Fed 貿易加權指數，與 ICE DXY 的幣別及權重不同。匯率顯示 1 美元可兌換的當地貨幣。')+explore(['usd','yen','twd','usvix']);
+ return box('重要事件　／　非自動更新',table(['日期','美東時間','事件'],D.events.map(e=>[e.date,e.time,link(e.url,e.name)]))+link(fed+'fomccalendars.htm','聯準會日程')+'　'+link('https://www.bls.gov/schedule/','美國勞工統計局日程'))
 }
-function extlink(url,txt){const a=element('a',txt);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-function metric(label,value,date,extra='',delta=null,url=''){let e=url?extlink(url,''):element('article');e.className='metric';e.append(element('span',label),element('strong',value));if(extra)e.append(element('span',extra,'delta '+(delta===null?'flat':trend(delta))));e.append(element('small',date));return e;}
-function seriesMetric(k,digits=2){const s=data.series[k],p=s?.points?.at(-1),prev=s?.points?.at(-2);if(!s)return metric(k,'—','無資料');let diff=p&&prev?p[1]-prev[1]:null;let m=diff===null?'':('前值 '+signed(diff,digits)+(s.unit==='%'?' 個百分點':' '+s.unit));const card=metric(s.name,p?num(p[1],digits)+(s.unit==='%'?'%':' '+s.unit):'—',p?(k==='cpi'||k==='nfp'||k==='unrate'?p[0].slice(0,7):p[0])+' · '+s.source:'未取得',m,diff,s.url);
- if(k==='twvix') card.firstElementChild.append(manualNote());
- return card;
+function macro(){
+ const mof='https://www.mof.gov.tw/singlehtml/384fb3077bb349ea973e7fc6f13b6974?cntId=';
+ return note('官方發布快照 · 非自動更新　／　各指標依發布月份列示')+
+ box('景氣與製造業', '<div class="tiles"><div>景氣對策信號<strong class="pos">● 紅燈　40 分</strong>'+note('2026.10　9 月為 41 分')+link('https://www.ndc.gov.tw/nc_14813_40725','國發會')+'</div><div>製造業 PMI · 季調<strong>58.6%</strong>'+note('2026.11　10 月為 62.5% · 高於 50% 為擴張')+link('https://www.cier.edu.tw/eco_cat/pmi-ch/','中經院')+'</div></div>'+plot([['製造業 PMI %',[['2026-10-01',62.5],['2026-11-01',58.6]]]],50))+
+ box('海關進出口　／　億美元',table(['財政部初估','出口','年增','進口','年增','出超'],[[link(mof+'718d8f98a9444e04a7bdf995b5f44169','2026.11'),927.3,'44.8%',768.4,'59.9%',158.9],[link(mof+'f9fc5a222a1148e6b642c711a7b507fb','2026.10'),967.6,'58.9%',688.9,'75.1%',278.7]])+note('出超按表中金額相減。'))+
+ box('實質 GDP　／　成長與預測',table(['期間','統計性質','年增率','季增年率'],[['2026 Q3','初步統計','14.39%','11.94%'],['2026 全年','預測','13.28%','—'],['2027 全年','預測','6.51%','—']])+link('https://www.stat.gov.tw/Point.aspx?n=3580&sid=t.1&sms=11480','主計總處 · 2026.11.27'))
 }
-function sameDateSpread(){let b=new Map(seriesPoints('us2y'));return seriesPoints('us10y').filter(p=>b.has(p[0])).map(p=>[p[0],Math.round((p[1]-b.get(p[0]))*10000)/100]);}
-function overview(){const sp=sameDateSpread(),last=sp.at(-1),prev=sp.at(-2);
- $('overview-cards').replaceChildren(seriesMetric('twvix'),seriesMetric('usvix'),seriesMetric('us2y'),seriesMetric('us10y'),metric('10Y − 2Y 利差',last?signed(last[1],1)+' bp':'—',last?last[0]+' · 同日殖利率差':'無同日資料',last&&prev?'前值 '+signed(last[1]-prev[1],1)+' bp':'',last&&prev?last[1]-prev[1]:null,'https://fred.stlouisfed.org/series/T10Y2Y'));
- const low=point('fedLower'),high=point('fedUpper'); $('fed-value').textContent=low&&high?num(low[1])+'–'+num(high[1])+'%':'—';$('fed-dated').textContent=low&&high?'觀測日期：'+(low[0]<high[0]?low[0]:high[0])+' · FRED / Federal Reserve':'暫無資料';$('economy-cards').replaceChildren(seriesMetric('cpi',1),seriesMetric('nfp',0),seriesMetric('unrate',1));
+
+const cash=['foreign','trust','dealer','total'],inst=['tx','tt','td','top5','top10','oi','pcr','buyCall','sellCall','buyPut','sellPut'];
+function overview(){
+ const cols=['taiex','amount',...cash,'tx','top5','top10','pcr','oi'];
+ const days=dates.filter(d=>cols.some(k=>k in rows[d])).slice(-60).reverse();
+ const max=Object.fromEntries(cols.map(k=>[k,Math.max(1,...days.map(d=>Math.abs(rows[d][k]||0)))]));
+ const heat=table(['日期',...cols.map(k=>S[k].name)],days.map(d=>[d,...cols.map(k=>{
+ const v=rows[d][k];if(!Number.isFinite(v))return '—';
+ if(![...cash,'tx','top5','top10'].includes(k))return fmt(v);
+ return `<span class="${tone(v)}" style="display:block;margin:-9px -12px;padding:9px 12px;background:rgba(${v>=0?'250,81,94':'22,199,154'},${.32*Math.abs(v)/max[k]})">${signed(v)}</span>`
+ })]));
+ return box('每日籌碼　／　近 60 個觀測日',note('現貨單位為億元，期貨為口，PCR 為百分比。紅色為正、綠色為負，各欄顏色越深代表絕對值越大。可左右捲動。')+heat+note('TX 為外資臺股期貨淨未平倉。前五大及前十大採所有契約買方減賣方，含小型與微型折算。未公布或尚未累積的欄位以 — 顯示。'))+explore(['taiex','amount','foreign','tx','pcr','twvix'])
 }
-function getRows(keys,n=limit){const dates=[...new Set(keys.flatMap(k=>seriesPoints(k).map(p=>p[0])))].sort().slice(-n);const maps=keys.map(k=>new Map(seriesPoints(k)));return dates.map(dt=>[dt,...maps.map(m=>m.has(dt)?m.get(dt):null)]);}
-function table(target,headers,rows,formatter=(v)=>v??'—',signedCols=false){let t=element('table'),head=element('thead'),tr=element('tr');headers.forEach(h=>tr.append(element('th',h)));head.append(tr);t.append(head);let body=element('tbody');for(const row of [...rows].reverse()){let r=element('tr');row.forEach((v,i)=>{let d=element('td',i===0?v:formatter(v,i));if(signedCols&&i>0&&Number.isFinite(v))d.className=trend(v);r.append(d)});body.append(r)}t.append(body);$(target).replaceChildren(t)}
-function formatDate(s){return s.length===10?s.slice(5):s;}
-function renderChart(id,tipId,rows,labels,{mode='line',unit='',digits=2}={}){
- const canvas=$(id), tip=$(tipId),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect();if(rect.width<20)return;const dpr=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const vals=rows.flatMap(r=>r.slice(1)).filter(Number.isFinite),pad={l:51,r:15,t:15,b:30},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
- canvas.onpointermove=null;canvas.onpointerleave=null;tip.hidden=true;
- if(!vals.length){ctx.fillStyle='#adbdcd';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('目前沒有可用數據',w/2,h/2);return}
- let lo=Math.min(...vals),hi=Math.max(...vals);if(mode==='bar'){lo=Math.min(0,lo);hi=Math.max(0,hi)}let diff=hi-lo;if(diff===0){diff=Math.max(Math.abs(hi)*.1,1);lo-=diff/2;hi+=diff/2}else if(mode!=='bar'){lo-=diff*.12;hi+=diff*.12}else{lo-=diff*.08;hi+=diff*.08}
- const xt=i=>mode==='bar'?pad.l+pw*(i+.5)/rows.length:rows.length===1?pad.l+pw/2:pad.l+i*pw/(rows.length-1);
- const yt=v=>pad.t+ph*(hi-v)/(hi-lo);
- ctx.font='11px "Segoe UI",sans-serif';ctx.lineWidth=1;ctx.textAlign='right';ctx.textBaseline='middle';
- for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4,y=yt(v);ctx.strokeStyle='#263341';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillStyle='#aebfd1';ctx.fillText(num(v,Math.min(digits,Math.abs(hi-lo)<1?2:1)),pad.l-5,y);}
- if(lo<0&&hi>0){ctx.strokeStyle='#647b92';ctx.beginPath();ctx.moveTo(pad.l,yt(0));ctx.lineTo(w-pad.r,yt(0));ctx.stroke()}
- let step=Math.max(1,Math.ceil(rows.length/(w<460?4:7)));ctx.textBaseline='top';ctx.fillStyle='#aebfd1';for(let i=0;i<rows.length;i+=step){ctx.textAlign=i===0?'left':'center';ctx.fillText(formatDate(rows[i][0]),xt(i),h-pad.b+9)}if(rows.length>1&&(rows.length-1)%step!==0){ctx.textAlign='right';ctx.fillText(formatDate(rows.at(-1)[0]),w-pad.r,h-pad.b+9)}
- labels.forEach((label,j)=>{ctx.strokeStyle=colors[j];ctx.fillStyle=colors[j];if(mode==='bar'){let bw=Math.min(15,pw/rows.length/(labels.length+1));rows.forEach((r,i)=>{const v=r[j+1];if(!Number.isFinite(v))return;const x=xt(i)+(j-(labels.length-1)/2)*(bw+2)-bw/2,y=yt(v),base=yt(0);ctx.fillRect(x,Math.min(y,base),bw,Math.max(1,Math.abs(base-y)))});}else{ctx.lineWidth=2.25;ctx.beginPath();let started=false;rows.forEach((r,i)=>{const v=r[j+1];if(!Number.isFinite(v)){started=false;return}const x=xt(i),y=yt(v);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke();rows.forEach((r,i)=>{if(!Number.isFinite(r[j+1]))return;ctx.beginPath();ctx.arc(xt(i),yt(r[j+1]),rows.length>60?1.8:3.0,0,Math.PI*2);ctx.fill()});}});
- canvas.onpointermove=ev=>{let x=ev.clientX-canvas.getBoundingClientRect().left,nearest=rows.reduce((a,r,i)=>Math.abs(xt(i)-x)<Math.abs(xt(a)-x)?i:a,0),r=rows[nearest];tip.textContent=[r[0],...labels.map((l,j)=>l+'：'+(Number.isFinite(r[j+1])?num(r[j+1],digits)+unit:'—'))].join('\n');tip.hidden=false;tip.style.left=Math.max(2,Math.min(w-tip.offsetWidth-2,x+9))+'px';tip.style.top='5px';};canvas.onpointerleave=()=>tip.hidden=true;
+function flow(){
+ const a=D.flows.slice(-period);
+ const stats=cash.map(k=>{
+ const v=a.reduce((sum,r)=>sum+r[k],0),b=points(k).slice().reverse(),sign=Math.sign(b[0]?.[1]);let n=0;
+ for(const p of b){if(!sign||Math.sign(p[1])!==sign)break;n++}
+ return `<div>${S[k].name}<strong class="${tone(v)}">${signed(v)}</strong>${note(sign?'連續'+n+' 筆'+(sign>0?'買超':'賣超'):'持平')}</div>`
+ });
+ const price=a.filter(r=>rows[r.date].taiex).map(r=>[r.date,rows[r.date].taiex]);
+ const cumulative=cash.map(k=>{let sum=0;return [S[k].name,a.map(r=>[r.date,sum+=r[k]])]});
+ return box('三大法人累計買賣超　／　億元',choices('period',[1,5,10,20,60,120],period)+note(`${a[0]?.date} 至 ${a.at(-1)?.date}　·　實有 ${a.length} 筆${a.length<period?'，未滿所選區間':''}　·　連續筆數按全部已收錄資料計算`)+'<div class="tiles">'+stats.join('')+'</div>'+plot(cumulative,0)+plot([['同期加權指數 · 點',price]])+(price.length>1?note('同期間相對走勢 · 各線以區間最低為 0、最高為 100，僅比較方向。')+plot([cumulative[0],['加權指數',price]].map(([n,p])=>{const v=p.map(r=>r[1]),l=Math.min(...v),h=Math.max(...v);return [n,h>l?p.map(([d,x])=>[d,100*(x-l)/(h-l)]):[]]})):''))+explore(cash)
 }
-function rateCharts(){let yr=getRows(['us2y','us10y']),vr=getRows(['twvix','usvix']);renderChart('yield-chart','yield-tip',yr,['2年期','10年期'],{unit:'%',digits:2});renderChart('vix-chart','vix-tip',vr,['台灣VIX','美國VIX'],{unit:'點',digits:2});const meta=r=>r.length?(r[0][0]+' ～ '+r.at(-1)[0]+' · '+r.length+'個日期（無資料不補值）'):'無資料';$('yield-meta').textContent=meta(yr);$('vix-meta').textContent=meta(vr);table('yield-table',['日期','2Y (%)','10Y (%)'],yr,v=>num(v));table('vix-table',['日期','台灣 VIX','美國 VIX'],vr,v=>num(v));}
-function econChart(){const k=$('econ-select').value,s=data.series[k],rows=getRows([k],Math.min(limit,60)),mode=k==='nfp'?'bar':'line';renderChart('econ-chart','econ-tip',rows,[s.name],{mode,unit:s.unit,digits:k==='nfp'?0:1});$('econ-meta').textContent=rows.length?rows[0][0].slice(0,7)+' ～ '+rows.at(-1)[0].slice(0,7)+' · '+rows.length+'筆月度資料（依資料更新狀態）':'尚無歷史資料';table('econ-table',['月份',s.name+' ('+s.unit+')'],rows,v=>num(v,k==='nfp'?0:1));$('econ-source').replaceChildren(extlink(s.url,s.source+' ↗'));}
-function flow(){const a=data.flows.slice(-limit),last=a.at(-1);$('flow-cards').classList.add('four');$('flow-cards').replaceChildren(...[['foreign','外資'],['trust','投信'],['dealer','自營商'],['total','三大法人合計']].map(([key,label])=>{const v=last?.[key];const e=metric(label,Number.isFinite(v)?signed(v,2)+' 億':'—',last?.date||'無資料');e.querySelector('strong').className=trend(v);return e}));let accum=[0,0,0],rows=a.map(x=>{let v=[x.foreign,x.trust,x.dealer];if(flowMode==='cumulative'){v=v.map((n,i)=>{accum[i]+=n;return accum[i]})}return[x.date,...v]});renderChart('flow-chart','flow-tip',rows,['外資','投信','自營商'],{mode:flowMode==='daily'?'bar':'line',unit:' 億',digits:2});$('flow-meta').textContent=a.length?a[0].date+' ～ '+a.at(-1).date+' · '+a.length+' 個已收錄交易日期。累計僅包含已收錄數值，不代表完整月累計。':'無資料';table('flow-table',['日期','外資','投信','自營商','合計'],a.map(x=>[x.date,x.foreign,x.trust,x.dealer,x.total]),v=>signed(v,2),true);$('flow-note').textContent=data.notes?.flows||'';}
-function posBars(target,arr,diverging,digits){const root=$(target),max=Math.max(1,...arr.map(a=>Math.abs(a[1])));root.replaceChildren(...arr.map(([name,n])=>{let row=element('div',null,'pos-row'),track=element('div',null,'pos-track'),fill=element('span');row.append(element('span',name,'pos-name'));if(diverging){fill.style.background=n>=0?'#ff747e':'#46d9a1';fill.style.width=(Math.abs(n)/max*50)+'%';fill.style.left=(n>=0?50:50-Math.abs(n)/max*50)+'%';}else{fill.style.background='#54c8ff';fill.style.width=(Math.abs(n)/max*100)+'%';fill.style.left='0';}track.append(fill);row.append(track,element('b',diverging?signed(n,digits):num(n,digits),diverging?trend(n):''));return row}));}
-function derivatives(){let f=data.futures||[],o=data.options||[],last=f.at(-1),olast=o.at(-1);$('futures-date').textContent=last?.date||'尚無資料';$('options-date').textContent=olast?.date||'尚無資料';posBars('futures-bars',last?[['外資',last.foreign],['投信',last.trust],['自營商',last.dealer],['合計',last.foreign+last.trust+last.dealer]]:[],true,0);posBars('options-bars',olast?[['Buy Call',olast.buyCall],['Sell Call',olast.sellCall],['Buy Put',olast.buyPut],['Sell Put',olast.sellPut]]:[],false,2);table('futures-table',['日期','外資','投信','自營商'],f.slice(-limit).map(x=>[x.date,x.foreign,x.trust,x.dealer]),v=>signed(v,0),true);table('options-table',['日期','Buy Call','Sell Call','Buy Put','Sell Put'],o.slice(-limit).map(x=>[x.date,x.buyCall,x.sellCall,x.buyPut,x.sellPut]),v=>num(v,2));}
-function events(){const today=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Taipei'}).format(new Date());const root=$('events');root.replaceChildren(...data.events.map(x=>{const e=extlink(x.url,'');e.className='event';const days=Math.round((Date.parse(x.date)-Date.parse(today))/864e5);e.append(element('span',x.date,'event-date'),element('span',x.name,'event-name'),element('small',x.time+' · '+x.source+(Number.isFinite(days)?(days<0?' · 日期已過':' · '+days+'天後'):'')+' ↗'));return e}));}
-function renderAll(){overview();rateCharts();econChart();flow();derivatives();events();$('data-status').textContent=(data.status==='initial'?'初始核對資料':'資料檔更新')+' · '+data.generatedAt.slice(0,10);$('update-note').textContent=data.status==='initial'?'目前為初始核對資料。自動更新尚未成功確認；請透過來源核對最新數值。台指 VIX 暫為手動快照。':'自動更新資料檔已產生；各指標仍須依個別觀測日期判斷是否最新。台指 VIX 暫為手動快照。'+(data.errors?.length?' 部分來源未能更新，保留先前資料。':'');}
-async function refresh(){const btn=$('refresh');btn.disabled=true;btn.textContent='讀取中…';try{data=await loadMarket();$('load-error').hidden=true;renderAll()}catch(e){$('load-error').hidden=false;$('data-status').textContent=data?'更新失敗，保留既有資料':'資料讀取失敗';console.error(e)}finally{btn.disabled=false;btn.textContent='重新讀取'}}
-function exportCSV(){if(!data)return;let rows=[['系列','日期','數值','單位','來源']];Object.values(data.series).forEach(s=>s.points.forEach(p=>rows.push([s.name,p[0],p[1],s.unit,s.url])));for(const x of data.flows)for(const [k,label] of [['foreign','外資'],['trust','投信'],['dealer','自營商'],['total','合計']])rows.push(['台股法人 '+label,x.date,x[k],'億元','https://www.twse.com.tw/zh/trading/foreign/bfi82u.html']);for(const x of data.futures||[])for(const [k,l] of [['foreign','外資'],['trust','投信'],['dealer','自營商']])rows.push(['期貨 '+l,x.date,x[k],'口','https://www.taifex.com.tw/cht/3/futContractsDate']);for(const x of data.options||[])for(const k of ['buyCall','sellCall','buyPut','sellPut'])rows.push(['選擇權 '+k,x.date,x[k],'億元','https://www.taifex.com.tw/cht/3/callsAndPutsDate']);const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');const a=element('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='sisyphus-market-'+data.generatedAt.slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),500);}
-document.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{limit=Number(btn.dataset.range);document.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));if(data){rateCharts();econChart();flow();derivatives()}}));
-document.querySelectorAll('[data-flow]').forEach(btn=>btn.addEventListener('click',()=>{flowMode=btn.dataset.flow;document.querySelectorAll('[data-flow]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));if(data)flow()}));
-$('econ-select').addEventListener('change',()=>{if(data)econChart()});$('refresh').addEventListener('click',refresh);$('export').addEventListener('click',exportCSV);
-window.addEventListener('resize',()=>{clearTimeout(redrawTimer);redrawTimer=setTimeout(()=>{if(data){rateCharts();econChart();flow()}},120)});
-showUpdatePolicy();
+function scatter(){
+ const a=points('tx'),pairs=[];
+ a.slice(1).forEach(([d,v],i)=>{
+ const prev=a[i][0],j=dates.indexOf(d);
+ if(Number.isFinite(rows[d].foreign)&&dates[j-1]===prev)pairs.push([rows[d].foreign,v-a[i][1],d])
+ });
+ const q=pairs.slice(-trail);
+ return box('外資現貨與期貨　／　四象限',choices('trail',[5,10,20],trail)+note('橫軸為上市現貨買賣超（億元），縱軸為 TX 淨留倉較前一交易日變化（口）。黃點是最近一筆。期增可能來自空單回補。')+plot([['外資期現軌跡 · '+q.length+' 筆',q]],0,true)+table(['日期','現貨買賣超（億）','淨留倉變化（口）','方向'],q.slice().reverse().map(([x,y,d])=>[d,signed(x),signed(y),!x||!y?'軸上':(x>0?'現買':'現賣')+(y>0?'期增':'期減')])))
+}
+function derivatives(){
+ const opts=['top5','top10','tx','taiex'],a=selected.map(k=>{
+ const p=points(k).slice(-60),v=p.map(r=>r[1]),min=Math.min(...v),max=Math.max(...v);
+ return [S[k].name,p.length<2||min===max?[]:p.map(([d,x])=>[d,(x-min)/(max-min)*100])]
+ });
+ return box('大額部位與指數　／　相對位置','<div class="vrow">'+opts.map(k=>btn('toggle',k,S[k].name,selected.includes(k))).join('')+'</div>'+note('各序列近 60 筆的最低值設為 0、最高值設為 100。少於兩筆或無變化時不畫線。')+plot(a)+note('前五大、前十大與全市場未平倉均含 TX、MTX ÷ 4、TMF ÷ 20。選擇權為外資未平倉契約金額，PCR 為賣權未平倉量除以買權未平倉量。'))+explore(inst)
+}
+function render(){
+ plots=[];
+ const content=country?[overview,flow,scatter,derivatives,macro][tab]():usa();
+ area.innerHTML=group('country',[[0,'美國市場　US'],[1,'台灣市場　TW']],country,'countries')+
+ group('tab',tabs[country].map((t,i)=>[i,t]),tab)+
+ note('非即時行情・每項顯示自身觀測日期　／　月度數據・經濟發布時可能修訂')+
+ (D.errors?.length?'<div class="warn">部分來源未更新，保留上次資料。請核對個別日期。</div>':'')+
+ content+box('資料更新',note('GitHub Actions 自動更新 · 台灣時間週一至週六 08:15、週一至週五 20:30 排程執行，實際完成時間可能延後。重新讀取只會載入已發布的資料。')+note('點陣圖、事件日曆、台指 VIX 與台灣總經為非自動更新。圖表依可取得的歷史範圍顯示，折線連接有效觀測點。')+link('https://github.com/sisyphusyc-debug/sisyphusyc-debug.github.io/actions/workflows/update-market.yml','檢視排程紀錄'));
+ plots.forEach(draw)
+}
+area.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {act,val}=b.dataset,n=Number(val);
+ if(act==='country'){country=n;tab=0;key=''}
+ if(act==='tab'){tab=n;key=''}
+ if(act==='key')key=val;
+ if(act==='period')period=n;
+ if(act==='months')months=n;
+ if(act==='look')look=n;
+ if(act==='trail')trail=n;
+ if(act==='toggle')selected=selected.includes(val)?selected.filter(k=>k!==val):selected.concat(val);
+ render();
+};
+async function refresh(){
+ $('refresh').disabled=true;
+ try{
+ const data=await loadMarket();
+ if(!D||data.generatedAt>=D.generatedAt)D=data;
+ prepare();render();
+ $('data-status').textContent='資料檔更新 · '+new Date(D.generatedAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+ }catch(err){console.error(err);$('data-status').textContent=D?'顯示異常，請重新讀取':'資料載入失敗，請重新讀取'}
+ finally{$('refresh').disabled=false}
+}
+$('export').onclick=()=>{
+ if(!S)return;
+ const csv=[['系列','日期','數值','單位','來源'],...Object.values(S).flatMap(s=>s.points.map(([d,v])=>[s.name,d,v,s.unit,s.url]))].map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='sisyphus-series-'+D.generatedAt.slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+$('refresh').onclick=refresh;
+let timer;
+window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>plots?.forEach(draw),150)});
 refresh();
+})();
+
