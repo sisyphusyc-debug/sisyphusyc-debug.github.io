@@ -12,7 +12,7 @@ errors = []
 changed = False
 today = datetime.now(ZoneInfo("Asia/Taipei")).date()
 
-def get(url, timeout=25):
+def get(url, timeout=12):
     request = urllib.request.Request(url, headers={"User-Agent":"SisyphusMarketResearch/1.0 (public data reader)", "Accept":"*/*"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw=response.read(8_000_000)
@@ -37,9 +37,9 @@ def merge_series(k, points):
     global changed
     if not points: raise ValueError("No valid observations")
     old=data["series"][k]["points"]
-    if points[-1][0] < old[-1][0]: raise ValueError("Source has older data than snapshot")
+    if old and points[-1][0] < old[-1][0]: raise ValueError("Source has older data than snapshot")
     merged=dict(old); merged.update(points)
-    new=sorted(merged.items())[-365:]
+    new=sorted(merged.items())[-4100:]
     new=[list(r) for r in new]
     if new!=old: data["series"][k]["points"]=new; changed=True
     print(k,len(new),new[-1])
@@ -63,7 +63,7 @@ def try_run(label, fn):
 
 for key,code in [("us2y","DGS2"),("us10y","DGS10"),("usvix","VIXCLS"),("fedLower","DFEDTARL"),("fedUpper","DFEDTARU"),("unrate","UNRATE")]:
     def update(k=key,c=code):
-        points=fred(c,today-timedelta(days=730 if k=="unrate" else 420))
+        points=fred(c,today-timedelta(days=3750))
         merge_series(k,points)
     try_run(code,update)
 
@@ -72,13 +72,13 @@ def month_back(s, count):
     return date(index//12,index%12+1,1).isoformat()
 
 def cpi_update():
-    raw=dict(fred("CPIAUCNS",today-timedelta(days=1100)))
+    raw=dict(fred("CPIAUCNS",today-timedelta(days=4150)))
     yoy=[[d,round((v/raw[month_back(d,12)]-1)*100,1)] for d,v in sorted(raw.items()) if month_back(d,12) in raw]
     merge_series("cpi",yoy)
     data["series"]["cpi"].update(source="BLS via FRED · CPIAUCNS（未季調，年增率）",url="https://fred.stlouisfed.org/series/CPIAUCNS")
 
 def nfp_update():
-    raw=dict(fred("PAYEMS",today-timedelta(days=730)))
+    raw=dict(fred("PAYEMS",today-timedelta(days=3800)))
     change=[[d,round(v-raw[month_back(d,1)],0)] for d,v in sorted(raw.items()) if month_back(d,1) in raw]
     merge_series("nfp",change)
     data["series"]["nfp"].update(source="BLS via FRED · PAYEMS（月差，季調）",url="https://fred.stlouisfed.org/series/PAYEMS")
@@ -88,10 +88,10 @@ try_run("CPIAUCNS",cpi_update); try_run("PAYEMS",nfp_update)
 def merge_rows(k, rows):
     global changed
     if not rows: raise ValueError("No matching rows")
-    old=data[k]
+    old=data.get(k,[])
     merged={r["date"]:r for r in old}
     for row in rows: merged[row["date"]]=row
-    new=sorted(merged.values(),key=lambda r:r["date"])[-365:]
+    new=sorted(merged.values(),key=lambda r:r["date"])[-4100:]
     if new!=old: data[k]=new; changed=True
     print(k,len(new),new[-1]["date"])
 
@@ -112,14 +112,14 @@ def parse_twse(payload, expected):
 
 def twse_update():
     out=[]
-    count=30 if len(data["flows"])<10 else 7
+    count=9
     failures=0
-    for i in range(count,-1,-1):
+    for i in range(count+1):
         d=today-timedelta(days=i)
         if d.weekday()>=5:continue
         try:
             url="https://www.twse.com.tw/rwd/zh/fund/BFI82U?"+urllib.parse.urlencode({"type":"day","dayDate":d.strftime("%Y%m%d"),"response":"json"})
-            payload=json.loads(get(url,15));row=parse_twse(payload,d)
+            payload=json.loads(get(url,9));row=parse_twse(payload,d)
             if row:out.append(row)
         except Exception as exc:
             failures+=1; print("TWSE",d,str(exc)[:100])
@@ -172,9 +172,93 @@ def options_update():
     merge_rows("options",rows)
 
 try_run("TAIFEX futures",futures_update); try_run("TAIFEX options",options_update)
+# Additional published series, keyed by observation period.
+def extra(key,code,name,unit,yoy=False):
+    raw=dict(fred(code,today-timedelta(days=4150)))
+    points=[[d,round((v/raw[month_back(d,12)]-1)*100,2) if yoy else v]
+            for d,v in sorted(raw.items()) if not yoy or month_back(d,12) in raw]
+    if not points:raise ValueError(code)
+    data['series'].setdefault(key,dict(name=name,unit=unit,source=code,url='https://fred.stlouisfed.org/series/'+code,points=[]))
+    merge_series(key,points)
+
+for spec in [('claims','ICSA','初領失業救濟金','人'),('core','CPILFENS','核心 CPI 年增','%',True),
+             ('ppi','PPIFIS','最終需求 PPI 年增（季調）','%',True),
+             ('pce','PCEPI','PCE 物價年增','%',True),('cpce','PCEPILFE','核心 PCE 年增','%',True),
+             ('gdp','A191RL1Q225SBEA','實質 GDP 季增年率','%'),('yen','DEXJPUS','美元兌日圓','日圓'),
+             ('twd','DEXTAUS','美元兌台幣','元'),('usd','DTWEXBGS','Fed 廣義美元指數','點')]:
+    try_run(spec[1],lambda:extra(*spec))
+
+def market_month(m):
+    dt=month_back(today.isoformat(),m)
+    payload=json.loads(get('https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date='+dt.replace('-',''),8))
+    rows=[]
+    for r in payload['data']:
+        d=day(r[0])
+        if d[:7]!=dt[:7] or d>today.isoformat():continue
+        value,index=number(r[2])/1e8,number(r[4])
+        if index>0 and value>0:rows.append(dict(date=d,amount=round(value,3),taiex=index))
+    merge_rows('market',rows)
+
+for m in range(1 if len(data.get('market',[]))>122 and today.day>7 else 2 if len(data.get('market',[]))>122 else 7):
+    time.sleep(1)
+    try_run('FMTQIK '+str(m),lambda:market_month(m))
+
+import html
+def cells(page):
+    for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>',page,re.I|re.S):
+        yield [re.sub(r'\s+','',html.unescape(re.sub(r'<[^>]+>','',v))) for v in
+               re.findall(r'<td\b[^>]*>(.*?)</td>',row,re.I|re.S)]
+
+def pcr():
+    out=[]
+    for r in cells(get('https://www.taifex.com.tw/cht/3/pcRatioExcel')):
+        if len(r)!=7 or not re.fullmatch(r'\d{4}/\d+/\d+',r[0]):continue
+        if number(r[5]) and abs(number(r[4])/number(r[5])*100-number(r[6]))<.011:
+            out.append(dict(date=day(r[0]),pcr=number(r[6])))
+    merge_rows('ratios',out)
+try_run('PCR',pcr)
+
+def report(key,d):
+    endpoint='largeTraderFutQry' if key=='large' else 'futContractsDate'
+    url='https://www.taifex.com.tw/cht/3/'+endpoint
+    if d:url+='?'+urllib.parse.urlencode({'queryDate':d.replace('-','/'),'queryType':'1'})
+    page=get(url,8)
+    plain=re.sub(r'\s+','',html.unescape(re.sub(r'<[^>]*>','',page)))
+    stamp=day(re.search(r'日期[：:]?(\d{4}/\d+/\d+)',plain).group(1))
+    if d and stamp!=d:raise ValueError('Unexpected report date')
+    active=False
+    out={'date':stamp}
+    for r in cells(page):
+        if not r:continue
+        if '臺股期貨' in r[0]:active=True
+        elif active and ('期貨' in r[0] or len(r)>15):break
+        if not active:continue
+        if key=='large' and '所有契約' in r and len(r)>=10:
+            vals=[int(number(re.split('[（(]',x)[0])) for x in r[-9::2]]
+            a,b,c,e,oi=vals
+            if 0<=a<=b<=oi and 0<=c<=e<=oi and oi>0:
+                out.update(top5=a-c,top10=b-e,oi=oi)
+                break
+        if key=='futures' and len(r)>=13:
+            who={'自營商':'dealer','投信':'trust','外資':'foreign','外資及陸資':'foreign'}.get(r[-13])
+            if who and number(r[-6])-number(r[-4])==number(r[-2]):out[who]=int(number(r[-2]))
+            if len(out)==4:break
+    if len(out)!=4:raise ValueError('Report incomplete')
+    merge_rows(key,[out])
+
+for k in ('large','futures'):
+    try_run(k,lambda:report(k,None))
+    known={r['date'] for r in data.get(k,[])}
+    missing=[r['date'] for r in data['flows'][-25:] if r['date'] not in known]
+    for dt in missing[::-1][:10]:
+        time.sleep(1)
+        try:report(k,dt)
+        except Exception as exc:
+            print('History pending',k,dt,exc)
+            break
 if changed:
     data["status"]="refreshed"
     data["generatedAt"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
 data["errors"]=errors
-PATH.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+PATH.write_text(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':'))+"\n",encoding="utf-8")
 print("Data changed:",changed,"errors:",len(errors))
