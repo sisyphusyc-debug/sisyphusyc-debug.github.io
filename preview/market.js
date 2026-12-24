@@ -7,9 +7,37 @@ const signed=(v,digits=2)=>Number.isFinite(v)?(v>0?'+':'')+num(v,digits):'—';
 const trend=v=>v>0?'up':v<0?'down':'flat';
 const seriesPoints=key=>data.series[key]?.points||[];
 function element(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+
+// Both dashboard views load this file. Keep the times aligned with update-market.yml (UTC+8).
+function manualNote(){
+  const note=element('small','（非自動更新）','manual-note');
+  note.style.cssText='font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap';
+  return note;
+}
+function showUpdatePolicy(){
+  const schedule=element('div',null,'update-schedule');
+  schedule.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:3px 16px;margin:0 0 16px;font-size:13px;color:var(--muted)';
+  const title=element('span','GitHub Actions 自動更新');
+  title.style.color='var(--blue)';
+  schedule.append(title,element('span','台灣時間（UTC+8）'),element('span','週一至週六 08:15'),element('span','週一至週五 20:30'));
+  document.querySelector('.lab-heading')?.after(schedule);
+  document.querySelector('.fed-detail > div > span')?.append(manualNote());
+  document.querySelector('#calendar .lab-section-title h2')?.append(manualNote());
+  const legend=$('vix-chart')?.closest('.panel')?.querySelector('.legend');
+  const taiwan=legend?.querySelector('i')?.nextSibling;
+  if(taiwan?.nodeType===Node.TEXT_NODE){
+    const label=element('span',taiwan.textContent.trim());
+    label.append(manualNote());
+    taiwan.replaceWith(label);
+  }
+  $('overview-cards')?.querySelector('.metric > span')?.append(manualNote());
+}
 function extlink(url,txt){const a=element('a',txt);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
 function metric(label,value,date,extra='',delta=null,url=''){let e=url?extlink(url,''):element('article');e.className='metric';e.append(element('span',label),element('strong',value));if(extra)e.append(element('span',extra,'delta '+(delta===null?'flat':trend(delta))));e.append(element('small',date));return e;}
-function seriesMetric(k,digits=2){const s=data.series[k],p=s?.points?.at(-1),prev=s?.points?.at(-2);if(!s)return metric(k,'—','無資料');let diff=p&&prev?p[1]-prev[1]:null;let m=diff===null?'':('前值 '+signed(diff,digits)+(s.unit==='%'?' 個百分點':' '+s.unit));return metric(s.name,p?num(p[1],digits)+(s.unit==='%'?'%':' '+s.unit):'—',p?(k==='cpi'||k==='nfp'||k==='unrate'?p[0].slice(0,7):p[0])+' · '+s.source:'未取得',m,diff,s.url);}
+function seriesMetric(k,digits=2){const s=data.series[k],p=s?.points?.at(-1),prev=s?.points?.at(-2);if(!s)return metric(k,'—','無資料');let diff=p&&prev?p[1]-prev[1]:null;let m=diff===null?'':('前值 '+signed(diff,digits)+(s.unit==='%'?' 個百分點':' '+s.unit));const card=metric(s.name,p?num(p[1],digits)+(s.unit==='%'?'%':' '+s.unit):'—',p?(k==='cpi'||k==='nfp'||k==='unrate'?p[0].slice(0,7):p[0])+' · '+s.source:'未取得',m,diff,s.url);
+ if(k==='twvix') card.firstElementChild.append(manualNote());
+ return card;
+}
 function sameDateSpread(){let b=new Map(seriesPoints('us2y'));return seriesPoints('us10y').filter(p=>b.has(p[0])).map(p=>[p[0],Math.round((p[1]-b.get(p[0]))*10000)/100]);}
 function overview(){const sp=sameDateSpread(),last=sp.at(-1),prev=sp.at(-2);
  $('overview-cards').replaceChildren(seriesMetric('twvix'),seriesMetric('usvix'),seriesMetric('us2y'),seriesMetric('us10y'),metric('10Y − 2Y 利差',last?signed(last[1],1)+' bp':'—',last?last[0]+' · 同日殖利率差':'無同日資料',last&&prev?'前值 '+signed(last[1]-prev[1],1)+' bp':'',last&&prev?last[1]-prev[1]:null,'https://fred.stlouisfed.org/series/T10Y2Y'));
@@ -46,5 +74,5 @@ document.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('cli
 document.querySelectorAll('[data-flow]').forEach(btn=>btn.addEventListener('click',()=>{flowMode=btn.dataset.flow;document.querySelectorAll('[data-flow]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));if(data)flow()}));
 $('econ-select').addEventListener('change',()=>{if(data)econChart()});$('refresh').addEventListener('click',refresh);$('export').addEventListener('click',exportCSV);
 window.addEventListener('resize',()=>{clearTimeout(redrawTimer);redrawTimer=setTimeout(()=>{if(data){rateCharts();econChart();flow()}},120)});
+showUpdatePolicy();
 refresh();
-
