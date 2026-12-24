@@ -8,29 +8,29 @@
 <title>Mr.楊 Sisyphus</title>
 <link rel="stylesheet" href="preview/style.css?v=1224m">
 <link rel="stylesheet" href="preview/market.css?v=1224m">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&amp;display=swap">
+
 <style>
 .hero .hero-tagline{
-  font-family:"Great Vibes","Snell Roundhand","Segoe Script","Brush Script MT",cursive;
+  font-family:Arial, Helvetica, sans-serif;
   font-style:italic;
-  font-weight:400;
-  font-size:clamp(28px,2.6vw,38px);
+  font-weight:700;
+  font-size:clamp(21px,1.9vw,28px);
   line-height:1.5;
   color:#fffaf1;
   white-space:pre-wrap;
   text-wrap:balance;
 }
-@media(max-width:800px){.hero .hero-tagline{font-size:clamp(25px,7vw,32px);max-width:100%}}
-.about-copy{font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",sans-serif;font-size:20px;font-weight:400;line-height:2;letter-spacing:1px}
+@media(max-width:800px){.hero .hero-tagline{font-size:clamp(19px,5.6vw,25px);max-width:100%}}
+.about-copy{font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",sans-serif;font-size:clamp(22px,2vw,26px);font-weight:700;line-height:1.9;letter-spacing:.025em;text-wrap:balance}
 #market .lab-heading h2{font-size:clamp(25px,3.4vw,42px);margin:0 0 10px;letter-spacing:.3px}
 #market .lab-section{scroll-margin-top:0}
 #market .lab-tools{margin-left:auto;justify-content:flex-end}
 #market .tool-btn:hover{border-color:var(--blue)}
 #market .standalone{color:var(--blue);white-space:nowrap}
-#market .notice{font-size:13px;color:var(--muted);margin:0}
+.about-grid{max-width:1080px;grid-template-columns:1fr 1.9fr;gap:clamp(28px,4vw,60px)}
+@media(max-width:800px){.about-grid{grid-template-columns:1fr;max-width:510px}}
 @media(max-width:760px){
- .about-copy{font-size:clamp(15px,5vw,20px)}
+ .about-copy{font-size:clamp(18px,5.25vw,23px)}
  #market .lab-tools{margin-left:0;justify-content:flex-start}
  #market .tool-btn{padding:8px 9px}
  #market .lab-nav{flex-wrap:wrap;gap:0 16px}
@@ -43,7 +43,7 @@
 <main>
 <header class="hero" id="home">
 <div class="hero-inner"><figure class="artwork"><img src="main-visual.webp" alt="維梅爾作品：戴珍珠耳環的少女" width="724" height="854"><figcaption>Girl with a Pearl Earring — Johannes Vermeer, c. 1665</figcaption></figure>
-<div class="hero-copy"><p class="eyebrow">WELCOME TO MY WORLD</p><h1>Mr.楊 <span>Sisyphus</span></h1>
+<div class="hero-copy"><h1>Mr.楊 <span>Sisyphus</span></h1>
 <div class="hero-rule"></div><div class="hero-university">白天是已被嵌入體制的上班族<br>晚上是心態回到上世紀的學生</div>
 <p class="hero-tagline" lang="en">Philosophy. Knowledge.  Art. Music. Financial.</p>
 <div class="hero-actions"><a class="outline-btn" href="#about">關於我</a><a class="outline-btn" href="#music">我的音樂</a><a class="hero-btn" href="#market">金融市場 ↗</a></div></div></div>
@@ -51,12 +51,12 @@
 <section class="section about" id="about"><div class="content-wrap about-grid">
 <div><p class="eyebrow blue">ABOUT ME</p><h2>關於我</h2></div>
 <div class="about-copy">
-<p>白天是已被嵌入體制的上班族<br>晚上是心態回到上世紀的學生</p>
-<p>一直嘗試在壓縮空間裡飛揚</p>
-<p>在有限的尺度中　躊躇無限的問題<br>在既定的軌跡裡　尋覓偶然的自由</p>
-<p>像那觀賞魚缸裡的魚<br>也許生命就這樣了<br>在這蜉蝣空間裡尋找...尋找....</p>
+<p>白天&nbsp; 心嵌入體制的上班族<br>晚上&nbsp; 飄回到上世紀的學生</p>
+<p>常在須臾與方寸之間，<wbr>妄想無垠的邊界</p>
+<p>有限的尺度中　躊躇無限的問題<br>既定的軌跡裡　尋覓偶然的垂青</p>
+<p>像那觀賞魚缸裡的魚<br>也許一生就這樣了<br>在蜉蝣空間裡尋找...尋找....</p>
 <p>活著的意義?</p>
-<p>也許，<br>追尋這個問題的答案.<br>就是這個問題的答案。</p>
+<p>也許<br>追尋這個問題的答案<br>就是這個問題的答案</p>
 </div></div></section>
 <section class="section music" id="music"><div class="content-wrap"><div class="section-heading"><div><p class="eyebrow blue">MY MUSIC</p><h2>我的音樂</h2></div><a class="text-link" href="https://www.youtube.com/@sisyphusYang-d6n/playlists" target="_blank" rel="noopener noreferrer">全部 YouTube 播放清單 ↗</a></div>
 <div class="music-grid">
@@ -138,7 +138,7 @@
 <section class="lab-section" id="flow"><div class="lab-section-title"><h2>台股三大法人資金流</h2><span>上市市場（TWSE）· 新台幣億元</span></div><div class="metric-grid" id="flow-cards"></div><article class="panel"><div class="panel-top"><div><p class="panel-label">INSTITUTIONAL FLOW</p><h3>法人買賣超與已收錄期間累計</h3></div><div class="segmented" role="group" aria-label="法人圖表模式"><button data-flow="daily" aria-pressed="true">每日買賣超</button><button data-flow="cumulative">已收錄累計</button></div></div><div class="legend"><i style="--legend:#54c8ff"></i>外資 <i style="--legend:#ffbd64"></i>投信 <i style="--legend:#c69aff"></i>自營商</div><div class="chart-wrap"><canvas id="flow-chart" role="img" aria-label="台股三大法人買賣超"></canvas><div class="chart-tip" id="flow-tip" hidden></div></div><div id="flow-meta" class="chart-meta"></div><div class="table-wrap" id="flow-table"></div><p id="flow-note" class="small-note"></p><div class="panel-source"><a href="https://www.twse.com.tw/zh/trading/foreign/bfi82u.html" target="_blank" rel="noopener">TWSE 三大法人買賣金額 ↗</a></div></article></section>
 <section class="lab-section" id="derivatives"><div class="lab-section-title"><h2>台指期與選擇權</h2><span>未平倉部位・期交所公開統計</span></div><div class="two-grid"><article class="panel"><div class="panel-top"><div><p class="panel-label">FUTURES</p><h3>臺股期貨｜三大法人</h3></div><span id="futures-date" class="subtle">—</span></div><div id="futures-bars" class="position-bars"></div><p class="small-note">多方未平倉減空方未平倉（契約口數）。</p><details><summary>歷史數據</summary><div class="table-wrap" id="futures-table"></div></details><div class="panel-source"><a href="https://www.taifex.com.tw/cht/3/futContractsDate" target="_blank" rel="noopener">期貨法人統計 ↗</a></div></article><article class="panel"><div class="panel-top"><div><p class="panel-label">OPTIONS</p><h3>臺指選擇權｜外資</h3></div><span id="options-date" class="subtle">—</span></div><div id="options-bars" class="position-bars"></div><p class="small-note">未平倉契約金額（新台幣億元），買賣方均為正值；不是多空方向訊號。</p><details><summary>歷史數據</summary><div class="table-wrap" id="options-table"></div></details><div class="panel-source"><a href="https://www.taifex.com.tw/cht/3/callsAndPutsDate" target="_blank" rel="noopener">選擇權買賣權統計 ↗</a></div></article></div></section>
 <section class="lab-section" id="calendar"><div class="lab-section-title"><h2>經濟事件日曆</h2><span>以官方公告為準・美東日期時間</span></div><div id="events" class="events"></div><div class="panel source-panel"><h3>資料說明與來源</h3><p>本頁為個人金融市場研究工具，顯示已公布之歷史與最近資料，而非即時交易訊號。初始資料經公開來源核對；歷史區間可用筆數依資料來源與更新結果而異。缺漏日期不以假數字補齊。月度資料可能修訂。</p><p id="update-note" class="small-note"></p><div class="source-links"><a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED / St. Louis Fed ↗</a><a href="https://www.federalreserve.gov/" target="_blank" rel="noopener">Federal Reserve ↗</a><a href="https://www.bls.gov/" target="_blank" rel="noopener">BLS ↗</a><a href="https://www.twse.com.tw/" target="_blank" rel="noopener">TWSE ↗</a><a href="https://www.taifex.com.tw/" target="_blank" rel="noopener">臺灣期交所 ↗</a><a href="https://www.cbc.gov.tw/" target="_blank" rel="noopener">台灣中央銀行 ↗</a></div></div></section>
-<p class="notice">資料僅供研究參考 · 不構成投資建議</p>
+
 </div></section>
 </main>
 <footer class="footer"><strong>SISYPHUS.</strong><p>© 2026 Mr.楊 Sisyphus</p><a href="#home">回到首頁 ↑</a></footer>
