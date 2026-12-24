@@ -224,30 +224,29 @@ def report(key,d):
     if d:url+='?'+urllib.parse.urlencode({'queryDate':d.replace('-','/'),'queryType':'1'})
     page=get(url,8)
     plain=re.sub(r'\s+','',html.unescape(re.sub(r'<[^>]*>','',page)))
-    stamp=day(re.search(r'日期[：:]?(\d{4}/\d+/\d+)',plain).group(1))
+    stamp=day(re.search(r'(\d{4}/\d{1,2}/\d{1,2})(?=.{0,45}契約名稱到期)' if key=='large' else r'日期[：:]?(\d{4}/\d+/\d+)',plain).group(1))
     if d and stamp!=d:raise ValueError('Unexpected report date')
-    active=False
     out={'date':stamp}
-    for r in cells(page):
-        if not r:continue
-        if '臺股期貨' in r[0]:active=True
-        elif active and ('期貨' in r[0] or len(r)>15):break
-        if not active:continue
-        if key=='large' and '所有契約' in r and len(r)>=10:
-            vals=[int(number(re.split('[（(]',x)[0])) for x in r[-9::2]]
-            a,b,c,e,oi=vals
-            if 0<=a<=b<=oi and 0<=c<=e<=oi and oi>0:
-                out.update(top5=a-c,top10=b-e,oi=oi)
-                break
-        if key=='futures' and len(r)>=13:
-            who={'自營商':'dealer','投信':'trust','外資':'foreign','外資及陸資':'foreign'}.get(r[-13])
-            if who and number(r[-6])-number(r[-4])==number(r[-2]):out[who]=int(number(r[-2]))
-            if len(out)==4:break
-    if len(out)!=4:raise ValueError('Report incomplete')
+    lines=[[v for v in r if v] for r in cells(page)]
+    for i,r in enumerate(lines):
+        if not any('臺股期貨' in v or '台股期貨' in v for v in r):continue
+        for part in lines[i:i+5]:
+            if part!=r and any('期貨' in v for v in part):break
+            if key=='large' and any('所有契約' in v for v in part) and len(part)>=10:
+                a,b,c,e,oi=[int(number(re.split('[（(]',x)[0])) for x in part[-9::2]]
+                if 0<=a<=b<=oi and 0<=c<=e<=oi and oi>0:
+                    out.update(top5=a-c,top10=b-e,oi=oi)
+                    break
+            if key=='futures' and len(part)>=13:
+                who=next((name for label,name in [('自營商','dealer'),('投信','trust'),('外資','foreign')] if any(label in x for x in part[:-12])),None)
+                if who and number(part[-6])-number(part[-4])==number(part[-2]):out[who]=int(number(part[-2]))
+                if len(out)==4:break
+        if len(out)==4:break
+    if len(out)!=4:raise ValueError('Report incomplete '+str([r[:4] for r in lines if any('股期貨' in x for x in r)][:2]))
     merge_rows(key,[out])
 
 for k in ('large','futures'):
-    try_run(k,lambda:report(k,None))
+    if k=='large' or not data.get('futures'):try_run(k,lambda:report(k,None))
     known={r['date'] for r in data.get(k,[])}
     missing=[r['date'] for r in data['flows'][-25:] if r['date'] not in known]
     for dt in missing[::-1][:10]:
