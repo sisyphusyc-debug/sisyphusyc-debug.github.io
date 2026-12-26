@@ -399,15 +399,53 @@ area.onclick=e=>{
  if(act==='toggle')selected=selected.includes(val)?selected.filter(k=>k!==val):selected.concat(val);
  render();
 };
-async function refresh(){
- $('refresh').disabled=true;
+const marketFile=new URL('data/market.json',document.currentScript.src).href;
+const backupKey='market-snapshot-v1';
+const valid=d=>d?.series?.us10y && d.series.us2y && d.market?.length && Array.isArray(d.flows) && Number.isFinite(Date.parse(d.generatedAt));
+async function requestData(url){
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),25000);
  try{
- const data=await loadMarket();
- if(!D||data.generatedAt>=D.generatedAt)D=data;
- await decode();prepare();render();
- $('data-status').textContent='資料檔更新 · '+new Date(D.generatedAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
- }catch(err){console.error(err);$('data-status').textContent=D?'顯示異常，請重新讀取':'資料載入失敗，請重新讀取'}
- finally{$('refresh').disabled=false}
+  const res=await fetch(url,{signal:ctrl.signal,cache:'no-cache'});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const data=await res.json();
+  if(!valid(data))throw Error('Invalid market data');
+  return data;
+ }finally{clearTimeout(timeout)}
+}
+async function refresh(){
+ const button=$('refresh'),status=$('data-status');
+ if(button.disabled)return;
+ button.disabled=true;
+ let live=false,queue=Promise.resolve();
+ const show=(data,online)=>{
+  queue=queue.then(async()=>{
+   if(!valid(data))return;
+   if(!D||Date.parse(data.generatedAt)>Date.parse(D.generatedAt)){
+    const prev=D;
+    try{D=data;await decode();prepare();render()}
+    catch(e){D=prev;if(prev){await decode();prepare();render()}throw e}
+    if(online)try{localStorage.setItem(backupKey,JSON.stringify(data))}catch{}
+   }
+   if(online&&data.generatedAt===D.generatedAt)live=true;
+   status.textContent=(live?'資料檔更新 · ':'上次成功資料 · ')+new Date(D.generatedAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+  }).catch(console.error);
+  return queue;
+ };
+ status.textContent='正在載入資料…';
+ if(!D)try{show(JSON.parse(localStorage.getItem(backupKey)),false)}catch{}
+ const urls=[marketFile,'https://raw.githubusercontent.com/sisyphusyc-debug/sisyphusyc-debug.github.io/main/preview/data/market.json?t='+Math.floor(Date.now()/60000)];
+ try{
+  await Promise.allSettled(urls.map(async url=>show(await requestData(url),true)));
+  await queue;
+  if(!D)await show(await requestData(marketFile+'?retry='+Date.now()),true);
+ }catch(e){console.error(e)}
+ finally{
+  button.disabled=false;
+  if(!live){
+   status.textContent=D?'上次成功資料 · '+new Date(D.generatedAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}):'資料載入失敗，請重新讀取';
+   if(!D)area.innerHTML='<p role="alert">暫時無法取得市場資料。請確認網路連線後，按上方「重新讀取」。</p>';
+  }
+ }
 }
 $('export').onclick=()=>{
  if(!S)return;
