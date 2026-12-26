@@ -69,7 +69,7 @@ choices=(k,ns,a)=>group(k,ns.map(n=>[n,n+' 日']),a),
 colors=['#75cbff','#ffc56c','#bc9dff','#64e4bd','#ff8498'],
 fed='https://www.federalreserve.gov/monetarypolicy/',fx='https://www.taifex.com.tw/cht/3/',se='https://www.twse.com.tw/zh/',
 tabs=[['經濟數據','Fed 與點陣圖','美債與利差','匯率與波動','事件日曆'],['台股總覽','期現四象限','期貨與選擇權','台灣總經']];
-let D,S,dates,rows,plots,country=location.hash==="#tw"?1:0,tab=0,key='',months=12,period=5,trail=10,look=60,selected=['top5','top10','tx','taiex'];
+let D,S,dates,rows,plots,country=location.hash==="#us"?0:1,tab=0,key='',months=12,period=5,trail=10,look=60,selected=['top5','top10','tx','taiex'];
 const points=k=>S[k]?.points||[],latest=k=>points(k).at(-1)?.[1],diff=(k,n=1)=>latest(k)-points(k).at(-1-n)?.[1];
 function prepare(){
  S={...D.series};
@@ -365,7 +365,7 @@ area.addEventListener('toggle',e=>{if(e.target.open)plots.forEach(draw)},true);
 function render(){
  plots=[];
  const content=country?[taiwan,scatter,derivatives,macro][tab]():usa();
- area.innerHTML=group('country',[[0,'美國市場　US'],[1,'台灣市場　TW']],country,'countries')+
+ area.innerHTML=group('country',[[1,'台灣市場　TW'],[0,'美國市場　US']],country,'countries')+
  group('tab',tabs[country].map((t,i)=>[i,t]),tab)+
  note('非即時行情・每項顯示自身觀測日期　／　月度數據・經濟發布時可能修訂')+
  (D.errors?.length?'<div class="warn">部分來源未更新，保留上次資料。請核對個別日期。</div>':'')+
