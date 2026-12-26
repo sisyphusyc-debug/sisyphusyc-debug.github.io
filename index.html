@@ -61,6 +61,22 @@
 .music-tools input{width:14em;max-width:100%;min-width:0;flex:0 1 14em}
 #music-count{color:#526a80;font:14px/1.6 Arial,sans-serif;margin-left:auto}
 @media(max-width:640px){.music-tools input{flex:1 1 130px}#music-count{width:100%}}
+/* 60% of the original 4 / 3 / 2 column cover widths */
+#music .music-grid{
+  grid-template-columns:repeat(6,calc(15% - 9.9px));
+  justify-content:space-between;
+  gap:24px 0;
+}
+#music .album-name{font-size:16px;margin-top:9px}
+#music .cover span{font-size:11px;padding:2px 7px;right:6px;bottom:6px}
+@media(max-width:1000px){
+  #music .music-grid{grid-template-columns:repeat(5,calc(20% - 8.8px))}
+}
+@media(max-width:800px){
+  #music .music-grid{grid-template-columns:repeat(3,calc(30% - 4.2px))}
+  #music .album-name{font-size:14px}
+  #music .album small{letter-spacing:0}
+}
 </style>
 </head>
 <body>
