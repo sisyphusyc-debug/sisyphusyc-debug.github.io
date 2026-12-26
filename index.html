@@ -21,7 +21,7 @@
   text-wrap:balance;
 }
 @media(max-width:800px){.hero .hero-tagline{font-size:clamp(19px,5.6vw,25px);max-width:100%}}
-.about-copy{font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",sans-serif;font-size:clamp(22px,2vw,26px);font-weight:700;line-height:1.9;letter-spacing:.025em;text-wrap:balance}
+.about-copy{font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",sans-serif;font-size:clamp(16.5px,1.5vw,19.5px);font-weight:700;line-height:1.72;letter-spacing:.025em;text-wrap:balance}
 #market .lab-heading h2{font-size:clamp(25px,3.4vw,42px);margin:0 0 10px;letter-spacing:.3px}
 #market .lab-section{scroll-margin-top:0}
 #market .lab-tools{margin-left:auto;justify-content:flex-end}
@@ -30,7 +30,7 @@
 .about-grid{max-width:1080px;grid-template-columns:1fr 1.9fr;gap:clamp(28px,4vw,60px)}
 @media(max-width:800px){.about-grid{grid-template-columns:1fr;max-width:510px}}
 @media(max-width:760px){
- .about-copy{font-size:clamp(18px,5.25vw,23px)}
+ .about-copy{font-size:clamp(13.5px,3.9375vw,17.25px)}
  #market .lab-tools{margin-left:0;justify-content:flex-start}
  #market .tool-btn{padding:8px 9px}
  #market .lab-nav{flex-wrap:wrap;gap:0 16px}
@@ -77,6 +77,10 @@
   #music .album-name{font-size:14px}
   #music .album small{letter-spacing:0}
 }
+/* About: 75% type, 60% leading, 80% overall height at 12 lines. */
+#about{padding-block:calc(56px + clamp(17.71px,1.61vw,20.93px))}
+.about-copy p{margin-bottom:1.8em}
+@media(max-width:800px){#about{padding-block:40px}}
 </style>
 </head>
 <body>
