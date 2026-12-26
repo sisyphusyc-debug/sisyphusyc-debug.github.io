@@ -1,0 +1,53 @@
+name: Sync public YouTube playlists
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    paths: ['.github/workflows/music.yml']
+permissions:
+  contents: write
+concurrency: music-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --disable-pip-version-check yt-dlp
+      - name: Read public playlists without cookies
+        run: |
+          python - <<'PY'
+          import json, re, datetime, pathlib, yt_dlp
+          path = pathlib.Path('preview/data/music.json')
+          old = json.loads(path.read_text())['items'] if path.exists() else []
+          items = {}
+          with yt_dlp.YoutubeDL({'extract_flat': True, 'ignoreerrors': False}) as yt:
+              channel = yt.extract_info('https://www.youtube.com/@sisyphusYang-d6n/playlists', download=False)
+              for p in channel['entries']:
+                  if p.get('availability') not in (None, 'public'):
+                      continue
+                  key = p['id']
+                  if not re.fullmatch(r'PL[\w-]+', key, re.ASCII) or not p.get('title'):
+                      raise ValueError('Unexpected playlist data')
+                  cover = next((m[1] for t in p.get('thumbnails') or [] if (m := re.search(r'/vi[^/]*/([\w-]{11})/', t['url']))), None)
+                  items[key] = dict(id=key, title=p['title'], cover=cover)
+          if len(items) < max(1, len(old)*0.6):
+              raise ValueError('Incomplete response, preserving previous catalog')
+          print('Public playlists:', len(items))
+          path.parent.mkdir(exist_ok=True, parents=True)
+          path.write_text(json.dumps(dict(updated=datetime.datetime.now(datetime.timezone.utc).isoformat(), items=list(items.values())), ensure_ascii=False, indent=2)+'\n')
+          PY
+      - name: Publish catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add preview/data/music.json
+          git commit -m 'Refresh public music catalog'
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main
