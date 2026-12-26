@@ -11,14 +11,14 @@ style.textContent=`
 
 #v4 .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 #v4 .tri .box{margin:0;min-width:0;padding:18px}
-#v4 .pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-bottom:1px solid #213040;padding:11px 0;font-size:14px}
+#v4 .pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-bottom:1px solid #213040;padding:11px 0;font-size:15px}
 #v4 .pair span:last-child{font-weight:bold}
 #v4 .breadth{display:flex;gap:3px;height:9px;border-radius:8px;overflow:hidden;margin-top:16px}
 #v4 .breadth i{background:#718094}#v4 .breadth i:first-child{background:#ff6e78}#v4 .breadth i:last-child{background:#47cd9e}
 #v4 .desk{border-top:1px solid #273749;padding-top:13px}
 #v4 .desk button{background:none;border:0;border-radius:0;color:#9aafc6;border-bottom:2px solid transparent}
 #v4 .desk button[aria-pressed=true]{border-color:#87d5ff;color:#87d5ff}
-#v4 em{color:#ffcd6b;font:12px Arial;border:1px solid #73572a;border-radius:4px;padding:2px}
+#v4 em{color:#ffcd6b;font:13px Arial;border:1px solid #73572a;border-radius:4px;padding:2px}
 #v4 .mini svg{height:108px;cursor:crosshair}
 #v4 .sync{display:flex;align-items:center;gap:24px;position:sticky;top:66px;background:#101b29;z-index:4;padding:10px 14px;border-radius:8px;margin:12px 0}
 #v4 .sync input{flex:1;min-width:0;accent-color:#7ccfff}
@@ -33,7 +33,7 @@ style.textContent=`
 
 #v4 *{box-sizing:border-box}#v4 a{color:#85ccff;text-decoration:none}#v4 a:hover{text-decoration:underline}
 #v4 .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
-#v4 button{font:inherit;font-size:14px;cursor:pointer;padding:6px 13px;background:#0e141d;color:#b3c3d6;border:1px solid #263546;border-radius:7px;text-align:left}
+#v4 button{font:inherit;font-size:15px;cursor:pointer;padding:6px 13px;background:#0e141d;color:#b3c3d6;border:1px solid #263546;border-radius:7px;text-align:left}
 #v4 button:hover,#v4 button[aria-pressed=true]{color:#9bdfff;border-color:#57bbfa;background:#102638}
 #v4 .countries button{flex:1;font-size:clamp(17px,2vw,22px);padding:15px 4%;font-weight:700}
 #v4 .countries button[aria-pressed=true]{color:#07131e;background:#86d4ff}
@@ -42,19 +42,21 @@ style.textContent=`
 #v4 strong{display:block;font:600 clamp(19px,2vw,26px)/1.5 Arial,sans-serif;color:white;overflow-wrap:anywhere}
 #v4 .box{background:#090e15;border:1px solid #202c39;border-radius:12px;padding:clamp(12px,2vw,24px);margin:16px 0}
 #v4 h3{font:bold 19px/1.5 "Microsoft JhengHei",sans-serif;color:#f4f8ff;margin:0 0 9px;letter-spacing:.3px}
-#v4 small,#v4 .note{display:block;color:#99acbf;font:13px/1.85 Arial,"Microsoft JhengHei",sans-serif}
+#v4 small,#v4 .note{display:block;color:#99acbf;font:14px/1.85 Arial,"Microsoft JhengHei",sans-serif}
 #v4 .warn{color:#ffd280}#v4 .pos{color:#ff8d92}#v4 .neg{color:#55dfb4}
 #v4 .scroll{overflow:auto;max-height:480px;margin:12px 0}
-#v4 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;min-width:0}
+#v4 table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px;min-width:0}
 #v4 th,#v4 td{padding:10px 13px;text-align:right;white-space:nowrap;border:0;border-bottom:1px solid #1c2938}
 #v4 th{position:sticky;top:0;color:#a2b7cc;background:#111c29;z-index:2}
 #v4 tr>*:first-child{position:sticky;left:0;text-align:left;background:#101a25;z-index:1}
 #v4 th:first-child{z-index:3}#v4 tr:hover td{box-shadow:inset 0 0 0 40px #92cfff13}
 #v4 svg{width:100%;display:block;overflow:visible;touch-action:pan-y}
+#v4 details,.lab-heading .asof{font-size:13px}
+.lab-heading .tool-btn{font-size:14px}
 #v4 summary{cursor:pointer;color:#92cfff;margin:14px 0}
-#v4 .tip{font-size:14px;min-height:30px;margin:6px 0;color:#d6e7fa}
-#v4 .dot{color:#7ccfff;font-size:12px;letter-spacing:2px}
-@media(max-width:550px){#v4 .tiles>*{padding:9px}#v4 button{padding:6px 9px}#v4 .tiles small{font-size:12px}#v4 .tiles strong{font-size:18px}#v4 td,#v4 th{padding:9px}}
+#v4 .tip{font-size:15px;min-height:30px;margin:6px 0;color:#d6e7fa}
+#v4 .dot{color:#7ccfff;font-size:13px;letter-spacing:2px}
+@media(max-width:550px){#v4 .tiles>*{padding:9px}#v4 button{padding:6px 9px}#v4 .tiles small{font-size:13px}#v4 .tiles strong{font-size:18px}#v4 td,#v4 th{padding:9px}}
 `;
 document.head.append(style);
 const fmt=(x,n=2)=>Number.isFinite(x)?x.toLocaleString('zh-TW',{maximumFractionDigits:n}):'—',
@@ -93,7 +95,7 @@ function tile(k){
  const s=S[k],a=points(k),v=latest(k),c=diff(k),d=a.at(-1)?.[0];
  if(!s||!d)return '';
  const age=(Date.now()-Date.parse(d))/86400000;
- return btn('key',k,`${s.name}<strong>${fmt(v,k==='twd'?3:2)} <span style="font-size:14px">${s.unit}</span></strong>${note(d+(age>(k==='gdp'?190:['cpi','core','ppi','pce','cpce','nfp','unrate'].includes(k)?80:k==='claims'?20:8)?' · 資料較舊':'')+(k==='twvix'?' · 非自動更新':''))}${Number.isFinite(c)?`<small>前值 ${fmt(a.at(-2)[1])}　<span class="${tone(c)}">${signed(c)}${s.unit==='%'?' pp':''}</span></small>`:''}`,key===k)
+ return btn('key',k,`${s.name}<strong>${fmt(v,k==='twd'?3:2)} <span style="font-size:15px">${s.unit}</span></strong>${note(d+(age>(k==='gdp'?190:['cpi','core','ppi','pce','cpce','nfp','unrate'].includes(k)?80:k==='claims'?20:8)?' · 資料較舊':'')+(k==='twvix'?' · 非自動更新':''))}${Number.isFinite(c)?`<small>前值 ${fmt(a.at(-2)[1])}　<span class="${tone(c)}">${signed(c)}${s.unit==='%'?' pp':''}</span></small>`:''}`,key===k)
 }
 function plot(series,base=null,xy=false){
  const id='graph'+plots.length;plots.push([id,series,base,xy]);
@@ -110,7 +112,7 @@ function draw([id,series,base,xy]){
  if(lo===hi){lo--;hi++}
  const x=v=>left+(right-left)*(v-from)/(to-from||1),y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo),
  line=(a,b,c,d,col='#233142')=>`<path d="M${a} ${b}L${c} ${d}" stroke="${col}"/>`,
- label=(a,b,t,anchor='start')=>`<text x="${a}" y="${b}" fill="#a2b6cd" text-anchor="${anchor}" font-size="11">${t}</text>`;
+ label=(a,b,t,anchor='start')=>`<text x="${a}" y="${b}" fill="#a2b6cd" text-anchor="${anchor}" font-size="12">${t}</text>`;
  let svg='';
  for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;svg+=line(left,y(v),right,y(v))+label(left-6,y(v)+4,fmt(v),'end')}
  if(base!==null)svg+=line(left,y(base),right,y(base),'#b0bed2');
