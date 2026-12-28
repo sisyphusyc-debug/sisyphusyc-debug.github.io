@@ -342,7 +342,10 @@ def micro():
     d=day(re.search(r'日期[：:]?(\d{4}/\d+/\d+)',clean(page)).group(1))
     for r in cells(page):
         if len(r)>=8 and r[0]=='TMF' and re.fullmatch('[0-9]{6}',r[1]) and '%' in r[7]:
-            v=num(r[7].replace('▲','').replace('▼','-').replace('%',''))
+            # TAIFEX may supply both a direction marker and a signed value.
+            raw=r[7].replace('−','-')
+            v=num(raw.replace('▲','').replace('▼','').replace('%',''))
+            if '▼' in raw:v=-abs(v)
             if abs(v)<=11:return dict(date=d,contract=r[1],pct=v,close=num(r[5]))
     raise ValueError('TMF missing')
 def targets():
