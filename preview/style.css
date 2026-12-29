@@ -28,3 +28,19 @@
 @media(max-width:360px){.hero-actions a{padding:7px}.hero-university{font-size:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cover img{transition:none}}
 
+
+/* Compact five-link navigation */
+nav.nav .nav-inner{min-height:44px;padding-block:0}
+nav.nav .nav-links a{padding:9px 0 7px}
+@media(max-width:800px){
+ nav.nav .nav-inner{gap:0;padding:3px 2% 0}
+ nav.nav .wordmark{font-size:14px;line-height:20px}
+ nav.nav .nav-links{gap:clamp(5px,2.6vw,15px);font-size:clamp(11px,3.65vw,13px)}
+ nav.nav .nav-links a{padding:5px 0 4px}
+ html{scroll-padding-top:60px}
+}
+.bpm-picker{display:flex;justify-content:center;padding:12px 4%}
+.bpm-cover{display:block;width:min(174px,55vw);border-radius:6px;box-shadow:0 3px 10px #23334426;overflow:hidden}
+.bpm-cover img{display:block;width:100%;height:auto}
+.bpm-cover:hover,.bpm-cover:focus-visible{box-shadow:0 4px 14px #23334455}
+
