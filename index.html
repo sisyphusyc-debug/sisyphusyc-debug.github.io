@@ -35,26 +35,28 @@
  #market .tool-btn{padding:8px 9px}
  #market .lab-nav{flex-wrap:wrap;gap:0 16px}
 }
-.hero-actions {
-  display:grid;
-  grid-template-columns:repeat(3,max-content);
-  grid-auto-rows:1fr;
-}
-.hero-actions a {justify-content:center}
-.hero-actions .youtube-link {
-  grid-area:2 / 2;
-  display:grid;
-  place-items:center;
-  padding:0;
-  border-radius:16% / 22%;
-  background:#ff0033;
-  transition:background .2s;
-}
-.youtube-link svg {width:24px;height:24px}
-.youtube-link:hover,.youtube-link:focus-visible {background:#ce0029}
-@media(max-width:330px) {
-  .hero-actions {grid-template-columns:max-content}
-  .hero-actions .youtube-link {grid-area:3 / 1}
+.hero{padding-inline:3%}
+.hero-inner{max-width:1500px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(30px,6vw,112px)}
+.hero-gallery{display:grid;grid-template-columns:clamp(94px,8vw,114px) minmax(0,520px);align-items:center;gap:clamp(18px,2vw,36px)}
+.hero .hero-actions{display:grid;gap:12px;margin:0;grid-template-columns:100%}
+.hero .hero-actions a{justify-content:center;align-items:center;width:100%;height:46px;min-height:0;padding:0;letter-spacing:0;white-space:nowrap}
+.hero-actions .youtube-link{display:grid;place-items:center;border-radius:10px;background:#f03}
+.youtube-link svg{width:23px;height:23px}
+.youtube-link:hover,.youtube-link:focus-visible{background:#ce0029}
+#music{padding-bottom:32px}
+#bpm{padding:20px 5% 24px;background:#f6f7f9}
+#bpm .content-wrap{border-top:1px solid var(--line);padding-top:18px}
+#bpm .section-heading{margin-bottom:14px}
+#bpm h2{font-size:clamp(24px,2vw,30px)}
+#bpm .album{width:clamp(158px,15%,184px)}
+#bpm .cover{aspect-ratio:1334/1226}
+#bpm .album-name{font-size:14px;margin:9px 0 0;text-align:center;white-space:nowrap;font-style:italic}
+@media(max-width:800px){
+ .hero-inner{grid-template-columns:100%;gap:14px}
+ .hero-gallery{width:100%;max-width:542px;margin:auto;grid-template-columns:clamp(82px,21vw,104px) minmax(0,1fr);gap:clamp(10px,3vw,18px)}
+ .hero .hero-actions{gap:clamp(6px,2vw,11px)}
+ .hero .hero-actions a{height:clamp(34px,9.5vw,44px);font-size:12px}
+ .hero-actions .youtube-link svg{width:19px;height:19px}
 }
 .music-tools:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
 .music-tools input,.music-tools select{border:1px solid #b7c7d5;background:#fff;color:#34495e;border-radius:4px;padding:10px 12px;font:16px/1.4 Arial,sans-serif;min-height:44px}
@@ -85,17 +87,24 @@
 </head>
 <body>
 <nav class="nav" aria-label="主選單"><div class="nav-inner"><a class="wordmark" href="#home">SISYPHUS<span>.</span></a>
-<div class="nav-links"><a href="#home">主頁</a><a href="#about">關於我</a><a href="#music">我的音樂</a><a href="bpm.html">BPM選曲</a><a href="#market">金融市場</a></div></div></nav>
+<div class="nav-links"><a href="#home">主頁</a><a href="#about">關於我</a><a href="#music">我的音樂</a><a href="#bpm">BPM選曲</a><a href="#market">金融市場</a></div></div></nav>
 <main>
 <header class="hero" id="home">
-<div class="hero-inner"><figure class="artwork"><img src="main-visual.webp" alt="維梅爾作品：戴珍珠耳環的少女" width="724" height="854"><figcaption>Girl with a Pearl Earring — Johannes Vermeer, c. 1665</figcaption></figure>
+<div class="hero-inner"><div class="hero-gallery">
+<div class="hero-actions">
+<a class="outline-btn" href="#about">關於我</a>
+<a class="outline-btn" href="#music">我的音樂</a>
+<a class="youtube-link" href="https://www.youtube.com/@sisyphusYang-d6n/playlists" target="_blank" rel="noopener noreferrer" aria-label="開啟我的 YouTube 播放清單（另開分頁）" title="我的 YouTube 播放清單">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M5 2 22 12 5 22Z"/></svg>
+</a>
+<a class="outline-btn" href="#bpm">BPM選曲</a>
+<a class="hero-btn" href="#market">金融市場 ↗</a>
+</div>
+<figure class="artwork"><img src="main-visual.webp" alt="維梅爾作品：戴珍珠耳環的少女" width="724" height="854"><figcaption>Girl with a Pearl Earring — Johannes Vermeer, c. 1665</figcaption></figure></div>
 <div class="hero-copy"><h1>Mr.楊 <span>Sisyphus</span></h1>
 <div class="hero-rule"></div><div class="hero-university"><strong style="font-weight:700">在須臾與方寸間<br>妄想無垠的邊界</strong></div>
 <p class="hero-tagline" lang="en">Philosophy. Knowledge.  Art. Music. Financial.</p>
-<div class="hero-actions"><a class="outline-btn" href="#about">關於我</a><a class="outline-btn" href="#music">我的音樂</a><a class="hero-btn" href="#market">金融市場 ↗</a>
-<a class="youtube-link" href="https://www.youtube.com/@sisyphusYang-d6n/playlists" target="_blank" rel="noopener noreferrer" aria-label="開啟我的 YouTube 播放清單（另開分頁）" title="我的 YouTube 播放清單">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M5 2 22 12 5 22Z"/></svg>
-</a></div></div></div>
+</div></div>
 </header>
 <section class="section about" id="about"><div class="content-wrap about-grid">
 <div><p class="eyebrow blue">ABOUT ME</p><h2>關於我</h2></div>
@@ -175,6 +184,15 @@
   <span class="cover"><img src="https://i.ytimg.com/vi/DS89Vb07C-U/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" onerror="this.hidden=true"><span aria-hidden="true">▶</span></span>
   <span class="album-name"><i>87</i> Jazz Hip-Hop</span></a>
 </div></div></section>
+<section class="section" id="bpm" aria-labelledby="bpm-heading">
+<div class="content-wrap">
+<div class="section-heading"><div><p class="eyebrow blue">BPM SELECT</p><h2 id="bpm-heading">BPM選曲</h2></div></div>
+<a class="album" href="LOVE_PSYCHEDELICO_BPM.html">
+<span class="cover"><img src="love-psychedelico-cover.webp" width="1334" height="1226" alt=""></span>
+<span class="album-name">LOVE PSYCHEDELICO</span>
+</a>
+</div>
+</section>
 <section class="lab market-feature" id="market" aria-labelledby="research">
 <div class="lab-main">
 
@@ -233,7 +251,10 @@
       if(parts){ const sub = document.createElement('small'); sub.textContent = parts[2]; a.append(sub); }
       return a;
     });
+    const bpm = document.getElementById('bpm');
+    const keepBpm = location.hash === '#bpm' && Math.abs(bpm.getBoundingClientRect().top) < 110;
     grid.replaceChildren(...cards);
+    if (keepBpm) bpm.scrollIntoView({behavior:'instant'});
     const stamp = newest ? '上次同步 '+new Date(newest).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+'（台灣）' : '備用清單';
     count.textContent = (cards.length ? cards.length+' 份歌單' : '找不到符合的歌單')+' · '+stamp;
   }
