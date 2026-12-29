@@ -7,6 +7,26 @@ root.replaceChildren(head);
 const area=document.createElement('div');area.id='v4';root.append(area);
 const style=document.createElement('style');
 style.textContent=`
+#tw-chart .tw-controls{gap:6px}
+#tw-chart .tw-zoom{display:flex;gap:5px;margin-left:auto}
+#tw-chart .tw-board{background:#040609;border:1px solid #273240;border-radius:8px;overflow:hidden}
+#tw-chart canvas{display:block;width:100%;height:clamp(410px,49vw,640px);touch-action:pan-y;cursor:crosshair;outline-offset:-2px}
+#tw-chart .tw-info,#tw-chart .tw-legend,#tw-chart .tw-vol,#tw-chart .tw-foot{display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px;font-size:14px;line-height:1.6;padding:8px 12px}
+#tw-chart .tw-info{color:#e2edf7;background:#0c131d}
+#tw-chart .tw-info b{color:#aecde8}
+#tw-chart .tw-legend,#tw-chart .tw-vol{font-size:13px}
+#tw-chart .tw-legend span,#tw-chart .tw-vol span{white-space:nowrap}
+#tw-chart .tw-vol{border-top:1px solid #263341}
+#tw-chart .tw-foot{justify-content:space-between;color:#a4b6c9;font-size:13px;padding:8px 0 0}
+#tw-chart a{color:#86c7fa}
+@media(max-width:650px){
+ #tw-chart .tw-zoom{margin-left:0}
+ #tw-chart .tw-controls button{padding:6px 9px;font-size:13px}
+ #tw-chart .tw-info,#tw-chart .tw-legend,#tw-chart .tw-vol{font-size:12px;gap:2px 9px;padding:6px 8px}
+ #tw-chart .tw-legend{display:grid;grid-template-columns:1fr 1fr}
+ #tw-chart canvas{height:420px}
+}
+
 #v4{font:15px/1.65 Arial,"Microsoft JhengHei",sans-serif;color:#ecf3ff;font-variant-numeric:tabular-nums;letter-spacing:0;text-align:left;min-width:0}
 
 #v4 .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
@@ -255,13 +275,232 @@ function lamp(){
  fold('查看計算方式及分項',table(['項目','計算方式','得分'],[['微台近月','漲跌百分數 × 8，限 ±16',ok?signed(x):'—'],['市場廣度','(漲 − 跌) ÷ (漲 + 跌) × 20',ok?signed(y):'—'],['法人','上市買賣超億元 ÷ 25，限 ±12',ok?signed(z):'—']])+note('三項相加後四捨五入。分數表示當日環境，未經報酬回測。'))+(trail.length>1?fold('歷史日盤評分',plot([['環境燈',trail]],0)):''))+
  (b?box('上市股票廣度　·　'+b.date,`<div class="breadth"><i style="flex:${up}"></i><i style="flex:${flat}"></i><i style="flex:${down}"></i></div><div class="pair"><b class="pos">漲 ${up}　漲停 ${u}</b>平 ${flat}<b class="neg">跌 ${down}　跌停 ${l}</b></div>`+note('證交所股票欄，含不同股別。下方個股清單僅列四碼普通股，排除存託憑證。')):'')
 }
+// TAIEX: [date, open, high, low, close, turnover in NT$100M].
+let daily=[],releaseChart=()=>{};
+const dailyURL=new URL('data/taiex.json',document.currentScript.src).href;
+function validDaily(a){
+ return Array.isArray(a)&&a.length>=2&&a.every((r,i)=>Array.isArray(r)&&r.length===6&&
+  /^\d{4}-\d\d-\d\d$/.test(r[0])&&(!i||a[i-1][0]<r[0])&&
+  r.slice(1).every(x=>Number.isFinite(x)&&x>0)&&r[2]>=Math.max(r[1],r[4])&&r[3]<=Math.min(r[1],r[4]));
+}
+async function loadDaily(url=dailyURL){
+ try{
+  const res=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(18000)});
+  if(!res.ok)return;
+  const rows=await res.json();
+  if(!validDaily(rows)||daily.at(-1)?.[0]>rows.at(-1)[0])return;
+  if(daily.at(-1)?.[0]===rows.at(-1)[0] &&
+    (daily.length>rows.length || JSON.stringify(daily)===JSON.stringify(rows)))return;
+  daily=rows;
+  try{localStorage.setItem('twse-ohlc-v1',JSON.stringify(rows))}catch{}
+  if($('tw-chart'))mountChart();
+ }catch{/* A saved snapshot or the existing closing series remains available. */}
+}
+try{const a=JSON.parse(localStorage.getItem('twse-ohlc-v1'));if(validDaily(a))daily=a}catch{}
 function indexChart(){
- const a=points('taiex'),v=a.at(-1)[1],delta=diff('taiex'),mv=points('amount'),p=mv.at(-2)?.[1];
- const ma=n=>a.map(([d],i)=>[d,i<n-1?null:a.slice(i+1-n,i+1).reduce((s,q)=>s+q[1],0)/n]).slice(-chartDays).filter(r=>r[1]!==null);
- return box('加權指數　·　'+a.at(-1)[0],`<div class="vrow"><strong>${fmt(v)}</strong>${paint(delta,' 點')}　${paint(100*delta/a.at(-2)?.[1],'%')}　成交 ${fmt(latest('amount'))} 億　較前日 ${paint(100*diff('amount')/p,'%')}</div>`+
- choices('chartDays',[5,20,60,120,250],chartDays)+plot([['加權收盤',a.slice(-chartDays)],...[5,10,20,60].map(n=>['MA'+n,ma(n)])])+
- note('每日收盤 · 實際 '+Math.min(a.length,chartDays)+' 筆 · 成交金額含鉅額交易')+
- fold('查看每日成交金額',plot([['成交金額（億）',mv.slice(-chartDays)]],0)))
+ return box('加權指數','<div id="tw-chart"></div>');
+}
+function averages(a,field,n){
+ // TWSE publishes two index decimals; our turnover unit stores three.
+ const scale=field===4?100:1000;
+ const units=a.map(row=>Math.round(row[field]*scale));
+ let sum=0;
+ return units.map((v,i)=>{
+  sum+=v;
+  if(i>=n)sum-=units[i-n];
+  return i+1<n?null:sum/(n*scale);
+ });
+}
+function mountChart(){
+ releaseChart();
+ const host=$('tw-chart');
+ if(!host)return;
+ const candles=daily.length>0;
+ const a=candles?daily:D.market.map(r=>[r.date,null,null,null,r.taiex,r.amount]);
+ const N=a.length,last=N-1;
+ if(N<2){host.textContent='尚無足夠交易資料';return}
+ const red='#ff434f',green='#19da80',gray='#c0cad8',gold='#ffda45',cyan='#43d9ff';
+ const ink=(v)=>v>0?red:v<0?green:gray;
+ const fixed=(v,k=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k}):'—';
+ const priceMA=[5,10,20,60,120,240].map((n,i)=>[n,[gold,cyan,'#bc83ff','#41c6a2','#f66bb6','#ff9845'][i],averages(a,4,n)]);
+ const volMA=[5,10].map((n,i)=>[n,[gold,cyan][i],averages(a,5,n)]);
+ const latest=a[last],prior=a[last-1],delta=latest[4]-prior[4];
+ const stale=D.market.at(-1).date>latest[0];
+ host.previousElementSibling.textContent='加權指數　·　'+latest[0];
+ host.innerHTML=`<div class="vrow"><strong>${fixed(latest[4])}</strong>${paint(delta,' 點')}　${paint(100*delta/prior[4],'%')}　成交 ${fixed(latest[5])} 億　較前日 ${paint(100*(latest[5]/prior[5]-1),'%')}</div>
+ <div class="vrow tw-controls">${[5,20,60,120,250].map(n=>`<button data-days="${n}">${n} 日</button>`).join('')}
+ <div class="tw-zoom"><button data-zoom="1" aria-label="縮小">−</button><button data-zoom="-1" aria-label="放大">＋</button><button data-now>回最新</button></div></div>
+ ${!candles?'<p>日 K 資料尚未載入，暫以收盤線顯示。</p>':stale?'<p>日 K 更新中，顯示至 '+latest[0]+' 的完整行情。</p>':''}
+ <div class="tw-board">
+ <div class="tw-info"></div><div class="tw-legend"></div>
+ <canvas tabindex="0" role="img" aria-label="加權指數與成交金額，左右鍵查價，正負鍵縮放，End 回最新"></canvas>
+ <div class="tw-vol"></div></div>
+ <div class="tw-foot"><span></span><span>滾輪縮放 · 左右拖曳 · 點選查價</span></div>
+ <small>每日成交金額（億元，含鉅額交易） · <a target="_blank" rel="noopener" href="https://www.twse.com.tw/zh/indices/taiex/mi-5min-hist.html">證交所日 K ↗</a></small>`;
+ const el=s=>host.querySelector(s),canvas=el('canvas'),ctx=canvas.getContext('2d');
+ const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+ const min=Math.min(5,N),max=Math.min(250,N);
+ let count=clamp(chartDays,min,max),end=N,selected=last,mouseY=null,drag=null,frame=0;
+ let height=0,left=10,right=0,step=1,shown=-1;
+ function label(m,i){
+  return m.map(([n,c,v])=>{
+   const prev=v[i-1],now=v[i],dir=prev==null||now==null?'':Math.abs(now-prev)<1e-7?'→':now>prev?'↑':'↓';
+   return `<span style="color:${c}">MA${n} ${fixed(now)}${dir}</span>`;
+  }).join('');
+ }
+ function legend(i){
+  if(shown===i)return;
+  shown=i;
+  const [d,o,h,l,c,v]=a[i],clr=ink(c-(o??a[i-1]?.[4]??c));
+  el('.tw-info').innerHTML=`<b>${d}</b>${candles?`<span>開 ${fixed(o)}</span><span>高 ${fixed(h)}</span><span>低 ${fixed(l)}</span>`:''}<span style="color:${clr}">收 ${fixed(c)}</span><span>成交 ${fixed(v)} 億</span>`;
+  el('.tw-legend').innerHTML=label(priceMA,i);
+  el('.tw-vol').innerHTML=`<b>VOL　${fixed(v)} 億</b>`+label(volMA,i);
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+ function draw(){
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  const ratio=Math.min(devicePixelRatio||1,3),small=W<550;
+  if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){
+   canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
+  }
+  height=H;ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.fillStyle='#040609';ctx.fillRect(0,0,W,H);
+  const start=end-count,area=a.slice(start,end);
+  selected=clamp(selected,start,end-1);
+  legend(selected);
+  const top=13,bottom=H-32,base=Math.round((bottom-top-26)*.75)+top,volTop=base+26;
+  right=W-(small?73:94);step=(right-left)/count;
+  const x=i=>left+(i-start+.5)*step;
+  const highs=area.map(r=>r[2]??r[4]),lows=area.map(r=>r[3]??r[4]);
+  const hi=Math.max(...highs),lo=Math.min(...lows);
+  const maRange=priceMA.flatMap(m=>m[2].slice(start,end)).filter(Number.isFinite);
+  const low=Math.min(lo,...maRange),high=Math.max(hi,...maRange);
+  const pad=Math.max((high-low)*.115,1),floor=low-pad,ceil=high+pad;
+  const y=v=>base-(v-floor)/(ceil-floor)*(base-top);
+  const volMax=1.09*Math.max(...area.map(r=>r[5]),...volMA.flatMap(m=>m[2].slice(start,end)));
+  const vy=v=>bottom-v/volMax*(bottom-volTop);
+  const font=small?11:12;
+  function text(t,xx,yy,c=gray,align='left',bold=false){
+   ctx.font=(bold?'bold ':'')+font+'px Arial, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(t,xx,yy);
+  }
+  function line(x1,y1,x2,y2,c,w=1){
+   ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  const grid='#20262f',current=area.at(-1)[4],cy=y(current);
+  for(let j=0;j<=5;j++){
+   const v=floor+(ceil-floor)*j/5,p=y(v);
+   line(left,p,right,p,grid);
+   if(Math.abs(p-cy)>17)text(fixed(v,0),W-6,p,gray,'right');
+  }
+  for(let j=0;j<=2;j++){
+   const v=volMax*j/2,p=vy(v);
+   line(left,p,right,p,grid);
+   text(fixed(v,0)+(j?'億':''),W-6,p,gray,'right');
+  }
+  line(right,top,right,bottom,'#37404b');
+  const ticks=Math.min(count,Math.max(2,Math.floor((right-left)/92)));
+  for(let j=0;j<ticks;j++){
+   const i=start+Math.round((count-1)*j/(ticks-1));
+   line(x(i),top,x(i),bottom,grid);
+   text(a[i][0].slice(count>120?2:5),clamp(x(i),left+28,right-28),H-14,gray,'center');
+  }
+  ctx.save();ctx.beginPath();ctx.rect(left,0,right-left,H);ctx.clip();
+  const bar=Math.max(1,Math.min(38,step*.72));
+  area.forEach(([d,o,h,l,c,v],j)=>{
+   const i=start+j,xx=x(i),color=ink(c-(o??a[i-1]?.[4]??c));
+   if(candles){
+    line(xx,y(h),xx,y(l),'#c4cbd4',step>5?1.1:.7);
+    ctx.fillStyle=color;ctx.fillRect(xx-bar/2,Math.min(y(o),y(c)),bar,Math.max(1.4,Math.abs(y(o)-y(c))));
+   }
+   ctx.fillStyle=color;ctx.fillRect(xx-bar/2,vy(v),bar,bottom-vy(v));
+  });
+  function curve(values,scale,color,w){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';
+   for(let i=start;i<end;i++)if(values[i]!=null)ctx.lineTo(x(i),scale(values[i]));
+   ctx.stroke();
+  }
+  if(!candles)curve(a.map(r=>r[4]),y,cyan,1.8);
+  for(const [,c,v] of priceMA)curve(v,y,c,1.35);
+  for(const [,c,v] of volMA)curve(v,vy,c,1.35);
+  ctx.restore();
+  function tag(t,yy,bg,fg){
+   ctx.fillStyle=bg;ctx.fillRect(right+1,yy-9,W-right-1,18);
+   text(t,W-5,yy,fg,'right',true);
+  }
+  line(left,cy,right,cy,'#b5c5d077');
+  tag(fixed(current),cy,'#dbe5ef','#101721');
+  text(fixed(hi),clamp(x(start+highs.indexOf(hi)),left+33,right-33),y(hi)-12,red,'center',true);
+  text(fixed(lo),clamp(x(start+lows.indexOf(lo)),left+33,right-33),y(lo)+12,green,'center',true);
+  text('VOL  /  億元',left,base+14,'#aebfd0');
+  if(mouseY!==null){
+   const xx=x(selected),yy=clamp(mouseY,top,bottom);
+   ctx.setLineDash([4,4]);line(xx,top,xx,bottom,'#d3deebba');
+   if(yy<=base||yy>=volTop){
+    line(left,yy,right,yy,'#d3deebba');
+    tag(yy<=base?fixed(floor+(base-yy)/(base-top)*(ceil-floor)):fixed((bottom-yy)/(bottom-volTop)*volMax,0)+'億',yy,'#285779','#fff');
+   }
+   ctx.setLineDash([]);
+   const tx=clamp(xx,left+43,right-43);
+   ctx.fillStyle='#285779';ctx.fillRect(tx-43,H-26,86,23);
+   text(a[selected][0],tx,H-14,'white','center');
+  }
+  el('.tw-foot span').textContent=a[start][0]+' — '+a[end-1][0]+' · '+count+' 日'+(end<N?' · 歷史區間':'');
+  host.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.days===count));
+ }
+ function reset(n){
+  chartDays=n;count=clamp(n,min,max);end=N;selected=last;mouseY=null;schedule();
+ }
+ function zoom(dir,fraction=1){
+  const next=clamp(count+dir*Math.max(1,Math.round(count*.18)),min,max);
+  if(next===count)return;
+  const pivot=end-count+fraction*count;
+  end=clamp(Math.round(pivot+(1-fraction)*next),next,N);
+  count=chartDays=next;
+  selected=clamp(end-count+Math.floor(fraction*count),end-count,end-1);schedule();
+ }
+ host.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  e.stopPropagation();
+  if(b.hasAttribute('data-days'))reset(+b.dataset.days);
+  else if(b.hasAttribute('data-now'))reset(count);
+  else{mouseY=null;zoom(+b.dataset.zoom)}
+ };
+ function locate(e){
+  const r=canvas.getBoundingClientRect();
+  const xx=e.clientX-r.left;
+  if(drag)end=clamp(drag.end-Math.round((xx-drag.x)/step),count,N);
+  selected=clamp(end-count+Math.floor((xx-left)/step),end-count,end-1);
+  mouseY=e.clientY-r.top;schedule();
+ }
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX-canvas.getBoundingClientRect().left,end};locate(e);
+ };
+ canvas.onpointermove=e=>{if(e.isPrimary)locate(e)};
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null};
+ canvas.onpointerleave=e=>{if(!drag&&e.pointerType==='mouse'){mouseY=null;selected=end-1;schedule()}};
+ canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+  const dir=Math.sign(e.deltaY);
+  if((dir<0&&count===min)||(dir>0&&count===max))return;
+  e.preventDefault();
+  zoom(dir,clamp((e.clientX-canvas.getBoundingClientRect().left-left)/(right-left),0,1));
+ },{passive:false});
+ canvas.onkeydown=e=>{
+  if(e.key==='End')reset(count);
+  else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1:-1);
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   selected=clamp(selected+(e.key==='ArrowLeft'?-1:1),0,last);
+   end=clamp(end,selected+1,selected+count);
+   mouseY=height*.35;schedule();
+  }else return;
+  e.preventDefault();
+ };
+ const observer=new ResizeObserver(schedule);observer.observe(canvas);
+ releaseChart=()=>{observer.disconnect();cancelAnimationFrame(frame)};
+ draw();
 }
 function cards(){
  const f=D.flows.at(-1),c=O.credit?.at(-1),t=D.futures.at(-1),pr=D.futures.at(-2);
@@ -372,14 +611,14 @@ function render(){
  note('非即時行情・每項顯示自身觀測日期　／　月度數據・經濟發布時可能修訂')+
  (D.errors?.length?'<div class="warn">部分來源未更新，保留上次資料。請核對個別日期。</div>':'')+
  content+box('資料更新',note('GitHub Actions 自動更新 · 台灣時間週一至週六 06:15、08:15，週一至週五 14:15、15:30、17:30、20:30、22:30 排程執行，實際完成時間可能延後。重新讀取只會載入已發布的資料。')+note('點陣圖、事件日曆、台指 VIX 與台灣總經為非自動更新。圖表依可取得的歷史範圍顯示，折線連接有效觀測點。')+link('https://github.com/sisyphusyc-debug/sisyphusyc-debug.github.io/actions/workflows/update-market.yml','檢視排程紀錄'));
- plots.forEach(draw);bindTrends()
+ plots.forEach(draw);bindTrends();mountChart()
 }
 area.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const {act,val}=b.dataset,n=Number(val);
  if(act==='desk'){desk=val;key='';if(b.closest('.box'))area.scrollIntoView({block:'start'})}
  if(act==='span')span=n;
- if(act==='chartDays')chartDays=n;
+
  if(act==='limitBoard')limitBoard=val;
  if(act==='stockMarket'){stockMarket=val;search='';minimum=Object.keys(historyByMarket[val]||{}).length<3?1:3}
  if(act==='order')order=val;
@@ -416,6 +655,8 @@ async function refresh(){
  const button=$('refresh'),status=$('data-status');
  if(button.disabled)return;
  button.disabled=true;
+ loadDaily();
+ loadDaily('https://raw.githubusercontent.com/sisyphusyc-debug/sisyphusyc-debug.github.io/main/preview/data/taiex.json?t='+Math.floor(Date.now()/300000));
  let live=false,queue=Promise.resolve();
  const show=(data,online)=>{
   queue=queue.then(async()=>{
@@ -457,5 +698,3 @@ let timer;
 window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>plots?.forEach(draw),150)});
 refresh();
 })();
-
-
